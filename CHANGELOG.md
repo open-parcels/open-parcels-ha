@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.0 (2026-12-03)
+
+Needs an Open Parcels server whose parcels have `orders` (builds since 2026-12-03).
+
+### Added
+
+- `open_parcels_parcel_updated` and `open_parcels_order_updated`: one event for every change, with
+  `changes` (`{what: {old, new}}`), so one automation hears of everything, every new tracking step
+  included. `parcel_updated` is a device trigger too.
+
+### Changed
+
+- A parcel can carry items of several orders: its `order` attribute is now the list `orders`, and
+  every one of those orders counts the parcel.
+
 ## 0.12.0 (2026-11-26)
 
 ### Changed

@@ -61,7 +61,7 @@ class ParcelTracker(OpenParcelsEntity, TrackerEntity):
             "items",
             "live",
             "lookup",
-            "order",
+            "orders",
             "latitude",
             "longitude",
             "gps_accuracy",

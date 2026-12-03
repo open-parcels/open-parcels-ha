@@ -240,6 +240,7 @@
   },
   "device_automation": {
     "trigger_type": {
+      "parcel_updated": "Etwas an einer Sendung hat sich geändert",
       "parcel_registered": "Eine Sendung wurde registriert",
       "parcel_status_changed": "Der Status einer Sendung hat sich geändert",
       "parcel_delivered": "Eine Sendung wurde zugestellt",

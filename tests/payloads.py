@@ -136,7 +136,7 @@ def _parcel(**overrides: Any) -> dict[str, Any]:
         "items": [],
         "live": None,
         "location": None,
-        "order": None,
+        "orders": [],
         "connections": [],
         "lookup": {"state": "found", "since": None, "checked_at": None},
         "first_seen_at": "2030-01-01T08:00:00.000Z",

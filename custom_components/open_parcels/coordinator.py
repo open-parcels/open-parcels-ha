@@ -84,17 +84,18 @@ from .merge import (
     merge_parcel,
     merge_position,
     merge_return,
-    order_summary,
     position_from_live,
     reapply,
     return_of,
 )
+from .orders import fire_order_event
 from .parcels import (
     apply_delivered_filter,
     effective_status,
     is_delivered,
     order_key,
     owner_connection_id,
+    parcel_orders,
     sort_parcels_by_ts,
     to_suite_parcel,
 )
@@ -119,7 +120,7 @@ _CALENDAR_EVENTS = frozenset(
 )
 
 # Parcel keys left out of bus events (see _fire_parcel_event).
-_EVENT_DROPPED_KEYS = ("raw", "items", "order", "history", "live", "lookup")
+_EVENT_DROPPED_KEYS = ("raw", "items", "orders", "history", "live", "lookup")
 
 
 @dataclass(frozen=True, slots=True)
@@ -321,10 +322,13 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
 
     def _open_orders(self) -> dict[str, dict[str, Any]]:
         orders: dict[str, dict[str, Any]] = {}
-        for raw in self._parcels.values():
-            order = raw.get("order")
-            if not isinstance(order, dict) or raw.get("direction") == "sending":
-                continue
+        received = (
+            (raw, order)
+            for raw in self._parcels.values()
+            if raw.get("direction") != "sending"
+            for order in parcel_orders(raw)
+        )
+        for raw, order in received:
             shop, number = (
                 str(order.get("shop") or ""),
                 str(order.get("order_number") or ""),
@@ -830,7 +834,7 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
         self._publish()
 
     def _apply_order_event(self, event_type: str, payload: dict[str, Any]) -> None:
-        """Keep the order, patch or unlink it on its parcels; a new one goes on the bus."""
+        """Keep the order, patch or unlink it on its parcels; news goes on the bus."""
         if event_type == ORDER_DELETED_EVENT:
             merge_order_deleted(self.data, payload)
         else:
@@ -838,16 +842,7 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
             merge_order_updated(self.data, payload)
             # The parcels' own items and pictures may have changed with it.
             self._want_refresh()
-        if event_type == ORDER_CREATED_EVENT and payload.get("id"):
-            order_id = str(payload["id"])
-            self.fire_once(
-                (f"{DOMAIN}_order_created", order_id),
-                order_id,
-                {
-                    **order_summary(payload),
-                    "hub_device_id": self.device_id_for_connection(None),
-                },
-            )
+        fire_order_event(self, event_type, payload)
         self._publish()
 
     def _apply_backup_event(self, payload: dict[str, Any]) -> None:

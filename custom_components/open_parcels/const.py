@@ -92,6 +92,8 @@ STREAM_READ_TIMEOUT_SECONDS = 90.0
 # Server event type -> Home Assistant bus event suffix (fired as f"{DOMAIN}_{suffix}").
 # Names follow the suite's contract, so automations only swap the prefix.
 SERVER_EVENT_SUFFIXES: dict[str, str] = {
+    # Anything that changed about a parcel: one event per run, with `changes`.
+    "parcel.updated": "parcel_updated",
     "parcel.registered": "parcel_registered",
     "parcel.status_changed": "parcel_status_changed",
     "parcel.delivered": "parcel_delivered",

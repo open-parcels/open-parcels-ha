@@ -240,6 +240,7 @@
   },
   "device_automation": {
     "trigger_type": {
+      "parcel_updated": "Anything about a parcel changed",
       "parcel_registered": "A parcel was registered",
       "parcel_status_changed": "A parcel's status changed",
       "parcel_delivered": "A parcel was delivered",

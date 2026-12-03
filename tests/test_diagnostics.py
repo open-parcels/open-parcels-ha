@@ -19,12 +19,14 @@ async def test_diagnostics_redact(hass: HomeAssistant, loaded: MockConfigEntry) 
     """Tokens, URLs, codes, names and addresses never appear."""
     parcels = loaded.runtime_data.coordinator.data.parcels
     parcels[payloads.PARCEL_A]["display_name"] = "Example Secret Gadget"
-    parcels[payloads.PARCEL_B]["order"] = {
-        "id": "99999999-9999-4999-8999-999999999999",
-        "shop": "Example Store",
-        "order_number": "EX-0001",
-        "items": [],
-    }
+    parcels[payloads.PARCEL_B]["orders"] = [
+        {
+            "id": "99999999-9999-4999-8999-999999999999",
+            "shop": "Example Store",
+            "order_number": "EX-0001",
+            "items": [],
+        }
+    ]
     result = await async_get_config_entry_diagnostics(hass, loaded)
     text = json.dumps(result)
     for secret in (

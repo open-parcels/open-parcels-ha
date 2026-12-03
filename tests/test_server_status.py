@@ -139,3 +139,22 @@ async def test_order_created_fires_once(
     assert "items" not in data
     coordinator = loaded.runtime_data.coordinator
     assert order["id"] in coordinator.data.orders
+
+
+async def test_every_change_goes_on_the_bus(
+    hass: HomeAssistant, loaded: MockConfigEntry, stream: FakeStream
+) -> None:
+    """`parcel.updated` and `order.updated` are fired with what changed; hand edits are not."""
+    parcels = events(hass, "open_parcels_parcel_updated")
+    orders = events(hass, "open_parcels_order_updated")
+    scan = {"scan": {"old": "Left the depot", "new": "Arrived at the station"}}
+    parcel = payloads.parcels()[0]
+    stream.push("parcel.updated", json.dumps({"parcel": parcel, "changes": scan}), "8")
+    status = {"status": {"old": "ordered", "new": "shipped"}}
+    order = payloads.orders()[0]
+    stream.push("order.updated", json.dumps({**order, "changes": status}), "9")
+    stream.push("order.updated", json.dumps({**order, "label": "Mine"}), "10")
+    await hass.async_block_till_done()
+    assert [event.data["changes"] for event in parcels] == [scan]
+    assert parcels[0].data["id"] == parcel["id"]
+    assert [event.data["changes"] for event in orders] == [status]

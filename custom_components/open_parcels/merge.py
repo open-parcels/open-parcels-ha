@@ -28,6 +28,7 @@ from .const import (
     RETURN_EVENT_SUFFIXES,
     ConnectionState,
 )
+from .parcels import parcel_orders
 
 # Parcel events after which the parcel is gone from the server's lists.
 GONE_EVENTS = frozenset({"parcel.removed", "parcel.deleted"})
@@ -239,14 +240,19 @@ def merge_order_updated(data: OpenParcelsData, payload: Mapping[str, Any]) -> bo
     order_id = payload.get("id")
     changed = False
     for pid, parcel in list(data.parcels.items()):
-        order = parcel.get("order")
-        if not isinstance(order, Mapping) or order.get("id") != order_id:
+        orders = parcel_orders(parcel)
+        if all(order.get("id") != order_id for order in orders):
             continue
-        patched = dict(order)
-        for key in ("shop", "order_number", "items"):
-            if key in payload:
-                patched[key] = payload[key]
-        data.parcels[pid] = {**parcel, "order": patched}
+        fresh = {
+            key: payload[key]
+            for key in ("shop", "order_number", "items")
+            if key in payload
+        }
+        patched = [
+            {**order, **fresh} if order.get("id") == order_id else order
+            for order in orders
+        ]
+        data.parcels[pid] = {**parcel, "orders": patched}
         changed = True
     return changed
 
@@ -297,15 +303,12 @@ def merge_order_deleted(data: OpenParcelsData, payload: Mapping[str, Any]) -> bo
     order_id = payload.get("id")
     if isinstance(order_id, str):
         data.orders.pop(order_id, None)
-    listed = payload.get("parcel_ids")
-    parcel_ids = set(listed) if isinstance(listed, list) else set()
     changed = False
     for pid, parcel in list(data.parcels.items()):
-        order = parcel.get("order")
-        if not isinstance(order, Mapping):
-            continue
-        if pid in parcel_ids or order.get("id") == order_id:
-            data.parcels[pid] = {**parcel, "order": None}
+        orders = parcel_orders(parcel)
+        left = [order for order in orders if order.get("id") != order_id]
+        if len(left) != len(orders):
+            data.parcels[pid] = {**parcel, "orders": left}
             changed = True
     for return_id, ret in list(data.returns.items()):
         if ret.get("order_id") == order_id:

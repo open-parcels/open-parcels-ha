@@ -123,7 +123,7 @@ The attributes start with the suite's parcel keys, in the suite's order: `carrie
 name), `tracking_number`, `sender`, `receiver`, `status`, `raw_status`, `delivered`, `delivered_at`,
 `expected_from`, `expected_to`, `pickup`, `pickup_point`, `url`, `weight`, `dimensions`, `history`,
 `raw`. Then come the server's additions: `id`, `carrier_id`, `direction`, `label`,
-`carrier_status`, `manual_status`, `items`, `order`, `live` (without coordinates), `lookup`,
+`carrier_status`, `manual_status`, `items`, `orders`, `live` (without coordinates), `lookup`,
 `connection_id`, `first_seen_at`, `updated_at`.
 
 - `weight`, `dimensions` and `raw` are always `null`: the server does not publish them.
@@ -145,7 +145,7 @@ included.
 ### What the recorder keeps
 
 Kept out of history: the trackers' `sender`, `receiver`, `url`, `pickup_point`, `display_name`,
-`label`, `items`, `order`, `history`, `live` and `lookup`; the next-delivery sensors' `tracking_number`,
+`label`, `items`, `orders`, `history`, `live` and `lookup`; the next-delivery sensors' `tracking_number`,
 `sender`, `receiver` and `parcel`; the list sensors' `parcels`; the order sensors' `shop`,
 `order_number`, `order_id`, `total`, `items` and `parcels`; the returns sensor's `returns`; the calendar's
 `description` and `location`. Still recorded: states, the trackers' `tracking_number` and status keys,
@@ -164,6 +164,7 @@ These server events are fired on the Home Assistant bus as `open_parcels_<type>`
 
 | Server event | Home Assistant event / device trigger |
 |---|---|
+| `parcel.updated` | `open_parcels_parcel_updated`: anything that changed, every new tracking step included (`changes`: `{what: {old, new}}`) |
 | `parcel.registered` | `open_parcels_parcel_registered` |
 | `parcel.status_changed` | `open_parcels_parcel_status_changed` (`old_status`, `new_status`) |
 | `parcel.delivered` | `open_parcels_parcel_delivered` (the only event for the hop to delivered) |
@@ -178,6 +179,7 @@ These server events are fired on the Home Assistant bus as `open_parcels_<type>`
 | `return.updated` | `open_parcels_return_updated` (the same fields) |
 | `connection.removed` | `open_parcels_connection_removed` (`connection_id`, `provider`, `label`, `merged_into`); bus event only, no device trigger |
 | `order.created` | `open_parcels_order_created` (`order_id`, `shop`, `order_number`, `display_name`, `status`, `placed_at`, `digital`, `total`, `item_count`, `hub_device_id`): an order email started an order; bus event only |
+| `order.updated` | `open_parcels_order_updated` (the same fields and `changes`); bus event only |
 | `job.paused` | `open_parcels_job_paused` (`job_id`, `connection_id`, `provider`, `label`, `action`, `state`, `reason`, `summary`, `resume_at`, `device_id`, `hub_device_id`); bus event only |
 | `job.finished` | `open_parcels_job_finished` (the same fields; `state` is `done`, `partial`, `failed` or `cancelled`); bus event only |
 | `backup.finished` with `ok: false` | `open_parcels_backup_failed` (`reason`, `at`, `error`, `hub_device_id`); bus event only. Every result also updates the last backup sensor |
@@ -190,7 +192,7 @@ only reloads the data. An import of years therefore never runs "delivered" autom
 Other server events update the data without a bus event of their own: `parcel.live_position`
 (the courier's position), `parcel.location_changed` (a parcel placed at a new event),
 `connection.added`, `connection.updated` and `connection.run_finished` (a connection's name and state),
-`order.updated` and `order.deleted` (the order on the parcels), and `settings.updated` (reloads
+`order.deleted` (the order on the parcels), and `settings.updated` (reloads
 everything). A connection's state change, run or removal and every backup also re-read the
 server's status for the health sensor (at most every 10 seconds).
 
@@ -201,7 +203,7 @@ A deleted parcel or connection disappears at once: its entities, and the connect
 from the registries. Parcels the removed connection owned move to their next connection's device (or the
 hub). The periodic resync removes anything else the server no longer has.
 
-Parcel events carry the parcel attributes listed above (without `raw`, `items`, `order`,
+Parcel events carry the parcel attributes listed above (without `raw`, `items`, `orders`,
 `history`, `live` and `lookup`, which would fill the recorder's event tables), the server's `old_*` and
 `new_*` fields, `device_id` (the parcel's connection device) and `hub_device_id`. Device triggers of
 the same names exist on every device: a connection device's triggers fire for its own parcels, the

@@ -113,7 +113,6 @@ def to_suite_parcel(
     delivered = is_delivered(parcel)
     carrier_id = str(parcel.get("carrier") or "")
     names = carrier_names or {}
-    order = parcel.get("order")
     return {
         "carrier": names.get(carrier_id, carrier_id) or None,
         "tracking_number": parcel.get("tracking_number"),
@@ -146,13 +145,21 @@ def to_suite_parcel(
         "carrier_status": parcel.get("carrier_status"),
         "manual_status": parcel.get("manual_status"),
         "items": list(parcel.get("items") or []),
-        "order": dict(order) if isinstance(order, Mapping) else None,
+        "orders": parcel_orders(parcel),
         "live": strip_live(parcel.get("live")),
         "lookup": parcel.get("lookup"),
         "connection_id": owner_connection_id(parcel),
         "first_seen_at": parcel.get("first_seen_at"),
         "updated_at": parcel.get("updated_at"),
     }
+
+
+def parcel_orders(parcel: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The orders whose items a parcel carries: none, one, or several shipped together."""
+    orders = parcel.get("orders")
+    if not isinstance(orders, list):
+        return []
+    return [dict(order) for order in orders if isinstance(order, Mapping)]
 
 
 def order_key(shop: str, order_number: str) -> str:

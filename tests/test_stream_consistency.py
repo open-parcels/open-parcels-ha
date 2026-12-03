@@ -138,12 +138,15 @@ async def test_order_updated_and_deleted(
 ) -> None:
     """order.updated patches the parcels' order; order.deleted unlinks it (HA-005)."""
     parcels = payloads.parcels()
-    parcels[1]["order"] = {
-        "id": ORDER_ID,
-        "shop": "Example Store",
-        "order_number": "EX-0001",
-        "items": [],
-    }
+    parcels[1]["orders"] = [
+        {
+            "id": order_id,
+            "shop": "Example Store",
+            "order_number": number,
+            "items": [],
+        }
+        for order_id, number in ((ORDER_ID, "EX-0001"), ("other", "EX-0009"))
+    ]
     client.async_get_parcels.side_effect = lambda **_: parcels
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -167,7 +170,8 @@ async def test_order_updated_and_deleted(
         "220",
     )
     await hass.async_block_till_done()
-    order = coordinator.data.parcels[payloads.PARCEL_B]["order"]
+    order, other = coordinator.data.parcels[payloads.PARCEL_B]["orders"]
+    assert other["order_number"] == "EX-0009"
     assert order["order_number"] == "EX-0002"
     assert order["items"][0]["title"] == "Example lamp"
 
@@ -177,8 +181,9 @@ async def test_order_updated_and_deleted(
         "221",
     )
     await hass.async_block_till_done()
-    assert coordinator.data.parcels[payloads.PARCEL_B]["order"] is None
-    assert hass.states.get(PICKUP).attributes["order"] is None
+    # A parcel that carries several orders keeps the others.
+    assert coordinator.data.parcels[payloads.PARCEL_B]["orders"] == [other]
+    assert hass.states.get(PICKUP).attributes["orders"] == [other]
 
 
 def _state_change(old: str, new: str) -> str:

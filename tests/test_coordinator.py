@@ -61,7 +61,7 @@ async def test_status_change_fires_event_and_updates(
     assert data["old_status"] == "at_pickup_point"
     assert data["new_status"] == "returning"
     # Bulky and personal parts stay off the bus and out of the recorder (HA-025).
-    assert not {"raw", "items", "order", "history", "live", "lookup"} & set(data)
+    assert not {"raw", "items", "orders", "history", "live", "lookup"} & set(data)
     gls = find_device(
         hass,
         loaded.entry_id,

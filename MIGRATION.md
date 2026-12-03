@@ -107,7 +107,7 @@ customisations and history stay**. What does change, and needs a look in automat
 | `weight`, `dimensions` | always `null` (the server does not publish them) |
 | `raw` | always `null` (the server does not publish raw payloads to clients) |
 | `history` entries `{timestamp, status, raw_status}` | the same keys plus `location` |
-| (none) | `id`, `direction`, `label`, `manual_status`, `items`, `order`, `live` (no coordinates), `lookup`, `connection_id`, `first_seen_at`, `updated_at` |
+| (none) | `id`, `direction`, `label`, `manual_status`, `items`, `orders`, `live` (no coordinates), `lookup`, `connection_id`, `first_seen_at`, `updated_at` |
 
 ## Events
 
