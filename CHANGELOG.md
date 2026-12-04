@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.2 (2026-12-04)
+
+### Fixed
+
+- The sidebar panel filled only a strip at the top: it now takes the whole page height. Its
+  script address carries the version, so browsers load a changed panel without a cache clear.
+
 ## 0.14.1 (2026-12-04)
 
 ### Changed

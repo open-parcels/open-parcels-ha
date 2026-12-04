@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from http import HTTPStatus
+import json
 import logging
 from pathlib import Path
 import re
@@ -314,6 +315,11 @@ async def _forward(
         return web.Response(status=HTTPStatus.BAD_GATEWAY)
 
 
+PANEL_VERSION = json.loads(
+    (Path(__file__).parent / "manifest.json").read_text(encoding="utf-8")
+)["version"]
+
+
 async def async_setup_views(hass: HomeAssistant) -> None:
     """Register the panel's script and both views once, for every entry."""
     sessions = UiSessions()
@@ -339,7 +345,8 @@ async def async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
         webcomponent_name=PANEL_ELEMENT,
         sidebar_title=HUB_NAME,
         sidebar_icon=PANEL_ICON,
-        module_url=f"{PANEL_STATIC_PATH}/panel.js",
+        # The version busts the browser cache when panel.js changes.
+        module_url=f"{PANEL_STATIC_PATH}/panel.js?v={PANEL_VERSION}",
         config={
             "entry_id": entry.entry_id,
             # hass.callApi() adds the /api/ itself.

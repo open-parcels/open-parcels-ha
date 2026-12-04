@@ -17,11 +17,12 @@ class OpenParcelsPanel extends HTMLElement {
     const root = this.attachShadow({ mode: "open" });
     root.innerHTML = `
       <style>
-        :host { display: flex; flex-direction: column; height: 100%; }
+        /* Home Assistant gives a custom panel no height of its own: fill the viewport. */
+        :host { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
         header { display: none; align-items: center; height: 56px; padding: 0 4px;
           background: var(--app-header-background-color); color: var(--app-header-text-color); }
         :host([narrow]) header { display: flex; }
-        iframe { flex: 1; width: 100%; border: 0; display: block; }
+        iframe { flex: 1; min-height: 0; width: 100%; border: 0; display: block; }
         p { padding: 16px; color: var(--error-color); }
       </style>
       <header></header>`;
