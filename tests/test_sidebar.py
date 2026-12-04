@@ -198,6 +198,8 @@ async def test_non_admin_passes_through_to_the_login(
 
     login = await http.post(f"{ui}/api/v1/session", json={"password": "x"})
     assert login.status == 200
+    # The address Home Assistant resolved, for the server's login throttle.
+    assert server.last.headers["X-Forwarded-For"] == "127.0.0.1"
     assert server.last.method == "POST"
     assert server.bodies[-1] == b'{"password": "x"}'
     assert "Authorization" not in server.last.headers

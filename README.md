@@ -244,7 +244,10 @@ hub's for all of them.
   Open Parcels login, whose session stays limited to that path. Opening the item asks Home
   Assistant for a 15-minute session cookie (HttpOnly, only for that path) that the panel renews
   while it is open. Needs an Open Parcels server that accepts the `X-Open-Parcels-Base` header
-  (builds since 2026-12-04).
+  (builds since 2026-12-04). Each browser's address goes to the server in `X-Forwarded-For` (as
+  Home Assistant saw it, so set Home Assistant's own `trusted_proxies` if it sits behind a proxy);
+  add Home Assistant's address to the server's `OPENPARCELS_TRUST_PROXY` so its login throttle
+  tells visitors apart (keep `127.0.0.1` in the list when the server runs Tailscale).
 
 ## Diagnostics
 

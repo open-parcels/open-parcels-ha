@@ -252,6 +252,11 @@ def _request_headers(
     # The body is passed on as aiohttp decodes it, so ask the server for none to decode.
     headers["Accept-Encoding"] = "identity"
     headers[BASE_HEADER] = prefix
+    # The browser's own address, as Home Assistant resolved it (its trusted proxies applied), for
+    # the server's login throttle and log; the server believes it only with Home Assistant's
+    # address in OPENPARCELS_TRUST_PROXY. Whatever X-Forwarded-For the browser sent stays behind.
+    if request.remote is not None:
+        headers["X-Forwarded-For"] = request.remote
     if admin_token is not None:
         headers["Authorization"] = f"Bearer {admin_token}"
     elif (login := request.cookies.get(SERVER_SESSION_COOKIE)) is not None:

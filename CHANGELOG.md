@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.1 (2026-12-04)
+
+### Changed
+
+- The sidebar proxy passes each browser's address (as Home Assistant resolved it) to the server in
+  `X-Forwarded-For`, instead of every visitor arriving as Home Assistant. The server believes it
+  once Home Assistant's address is in its `OPENPARCELS_TRUST_PROXY`; without that nothing changes.
+
 ## 0.14.0 (2026-12-04)
 
 Needs an Open Parcels server that takes the `X-Open-Parcels-Base` header (builds since
