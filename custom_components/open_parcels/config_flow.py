@@ -45,17 +45,20 @@ from .const import (
     CONF_INCLUDE_HISTORY,
     CONF_ORDER_ENTITIES,
     CONF_RESYNC_MINUTES,
+    CONF_SIDEBAR_PANEL,
     DEFAULT_DELIVERED_FILTER_AMOUNT,
     DEFAULT_DELIVERED_FILTER_TYPE,
     DEFAULT_INCLUDE_HISTORY,
     DEFAULT_ORDER_ENTITIES,
     DEFAULT_RESYNC_MINUTES,
+    DEFAULT_SIDEBAR_PANEL,
     DOMAIN,
     MAX_RESYNC_MINUTES,
     MIN_RESYNC_MINUTES,
 )
 from .device import HUB_NAME
 from .schema import vol
+from .sidebar import sidebar_offered
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -281,7 +284,7 @@ class OpenParcelsConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class OpenParcelsOptionsFlow(OptionsFlowWithReload):
-    """Resync interval, history attribute and delivered-parcel retention."""
+    """Resync interval, history attribute, delivered-parcel retention, sidebar item."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -344,4 +347,13 @@ class OpenParcelsOptionsFlow(OptionsFlowWithReload):
                 ),
             }
         )
+        if sidebar_offered(self.config_entry):
+            schema = schema.extend(
+                {
+                    vol.Required(
+                        CONF_SIDEBAR_PANEL,
+                        default=options.get(CONF_SIDEBAR_PANEL, DEFAULT_SIDEBAR_PANEL),
+                    ): BooleanSelector()
+                }
+            )
         return self.async_show_form(step_id="init", data_schema=schema)

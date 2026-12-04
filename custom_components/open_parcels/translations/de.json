@@ -68,14 +68,16 @@
           "include_history": "Statusverlauf einbeziehen",
           "order_entities": "Bestellungs-Entitäten",
           "delivered_filter_type": "Zugestellte Pakete: filtern nach",
-          "delivered_filter_amount": "Zugestellte Pakete: Anzahl"
+          "delivered_filter_amount": "Zugestellte Pakete: Anzahl",
+          "sidebar_panel": "In der Seitenleiste anzeigen"
         },
         "data_description": {
           "resync_minutes": "Änderungen kommen live über den Ereignis-Stream. Dieser langsame Abgleich holt nur nach, was der Stream verpasst hat.",
           "include_history": "Fügt jedem Paket ein Attribut mit allen Statusmeldungen hinzu. Standardmäßig aus.",
           "order_entities": "Ein Sensor pro offener Bestellung, mit Artikeln und Sendungen. Standardmäßig aus.",
           "delivered_filter_type": "Zugestellte Pakete der letzten X Tage anzeigen oder auf die X neuesten begrenzen.",
-          "delivered_filter_amount": "Anzahl der Tage oder Pakete."
+          "delivered_filter_amount": "Anzahl der Tage oder Pakete.",
+          "sidebar_panel": "Zeigt Open Parcels in der Seitenleiste aller Benutzer, durch Home Assistant durchgereicht, sodass es auch unterwegs funktioniert. Administratoren werden mit dem API-Token dieser Integration angemeldet; andere Benutzer sehen die Anmeldung von Open Parcels. Standardmäßig aus."
         }
       }
     }

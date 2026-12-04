@@ -68,6 +68,10 @@ DEFAULT_INCLUDE_HISTORY = False
 # One sensor per open order (its items and parcels); off by default, like the parcels' list.
 CONF_ORDER_ENTITIES = "order_entities"
 DEFAULT_ORDER_ENTITIES = False
+# The web UI as a sidebar item, passed through Home Assistant (sidebar.py); not offered for
+# entries the HA app created, which has its own panel.
+CONF_SIDEBAR_PANEL = "sidebar_panel"
+DEFAULT_SIDEBAR_PANEL = False
 CONF_DELIVERED_FILTER_TYPE = "delivered_filter_type"
 CONF_DELIVERED_FILTER_AMOUNT = "delivered_filter_amount"
 DEFAULT_DELIVERED_FILTER_TYPE = "days"

@@ -68,14 +68,16 @@
           "include_history": "Include status history",
           "order_entities": "Order entities",
           "delivered_filter_type": "Delivered parcels: filter by",
-          "delivered_filter_amount": "Delivered parcels: amount"
+          "delivered_filter_amount": "Delivered parcels: amount",
+          "sidebar_panel": "Show in the sidebar"
         },
         "data_description": {
           "resync_minutes": "Changes arrive live through the event stream. This slow resync only catches anything the stream missed.",
           "include_history": "Add a per-parcel history attribute listing each status update. Off by default.",
           "order_entities": "Add a sensor per open order, with its items and parcels. Off by default.",
           "delivered_filter_type": "Show delivered parcels from the last X days, or limit to the X most recent.",
-          "delivered_filter_amount": "Number of days or parcels to show."
+          "delivered_filter_amount": "Number of days or parcels to show.",
+          "sidebar_panel": "Adds Open Parcels to the sidebar of every user, passed through Home Assistant, so it also works away from home. Admins are signed in with this integration's API token; other users see the Open Parcels login. Off by default."
         }
       }
     }

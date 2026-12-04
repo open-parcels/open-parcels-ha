@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.0 (2026-12-04)
+
+Needs an Open Parcels server that takes the `X-Open-Parcels-Base` header (builds since
+2026-12-04) for the new option.
+
+### Added
+
+- **Show in the sidebar** option (off by default; not offered for entries the HA app created): the
+  server's web UI as a sidebar item for every user, passed through Home Assistant under
+  `/api/open_parcels/ui/<entry id>` with the live event stream, so it works remotely while the
+  server stays on the LAN. Admins are signed in with the integration's API token; other users see
+  the Open Parcels login.
+
 ## 0.13.0 (2026-12-03)
 
 Needs an Open Parcels server whose parcels have `orders` (builds since 2026-12-03).

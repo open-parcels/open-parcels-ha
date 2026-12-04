@@ -18,6 +18,7 @@ from .device import connection_identifier, hub_device_info, hub_identifier
 from .migrate import async_migrate_entry as async_migrate_entry
 from .picture import ParcelPictureView
 from .services import async_setup_services
+from .sidebar import async_register_panel, async_setup_views, sidebar_enabled
 from .stream import async_run_stream
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -38,6 +39,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the services and the parcel-picture view once, independent of any entry."""
     async_setup_services(hass)
     hass.http.register_view(ParcelPictureView(hass))
+    await async_setup_views(hass)
     return True
 
 
@@ -62,6 +64,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenParcelsConfigEntry) 
     entry.runtime_data = OpenParcelsRuntimeData(client=client, coordinator=coordinator)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if sidebar_enabled(entry):
+        await async_register_panel(hass, entry)
 
     # Options changes reload the entry (OptionsFlowWithReload).
     entry.async_create_background_task(

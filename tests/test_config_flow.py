@@ -304,6 +304,7 @@ async def test_options(
             "order_entities": True,
             "delivered_filter_type": "parcels",
             "delivered_filter_amount": 5.0,
+            "sidebar_panel": True,
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -313,6 +314,26 @@ async def test_options(
         "order_entities": True,
         "delivered_filter_type": "parcels",
         "delivered_filter_amount": 5,
+        "sidebar_panel": True,
     }
     await hass.async_block_till_done()
     assert loaded.runtime_data.coordinator.update_interval.total_seconds() == 3600
+
+
+async def test_options_leave_out_the_sidebar_for_the_app(
+    hass: HomeAssistant, client: MagicMock
+) -> None:
+    """The HA app has its own panel: its entry is not offered the sidebar item."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        source=SOURCE_HASSIO,
+        unique_id=URL,
+        data={CONF_URL: URL, CONF_API_TOKEN: TOKEN},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "resync_minutes" in result["data_schema"].schema
+    assert "sidebar_panel" not in result["data_schema"].schema

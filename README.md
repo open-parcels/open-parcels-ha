@@ -235,6 +235,16 @@ hub's for all of them.
 - **Order entities** (off): a sensor per open order, with its items and parcels.
 - **Delivered parcels: filter by** days or number of parcels, and the amount (default: last 7
   days).
+- **Show in the sidebar** (off; not offered when the Open Parcels HA app set the entry up, which
+  has its own panel): the server's web UI as a sidebar item for every user. Home Assistant passes
+  it through under `/api/open_parcels/ui/<entry id>`, so it works wherever Home Assistant does
+  (remotely, over HTTPS) while the server stays on the LAN; the live updates come through too.
+  Home Assistant admins are signed in with this integration's API token (its scopes apply, so
+  managing tokens and server settings still needs the admin password); other users get the
+  Open Parcels login, whose session stays limited to that path. Opening the item asks Home
+  Assistant for a 15-minute session cookie (HttpOnly, only for that path) that the panel renews
+  while it is open. Needs an Open Parcels server that accepts the `X-Open-Parcels-Base` header
+  (builds since 2026-12-04).
 
 ## Diagnostics
 
