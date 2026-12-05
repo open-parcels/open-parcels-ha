@@ -8,8 +8,10 @@ Assistant request) for a session. That answer sets a short-lived HttpOnly cookie
 proxy path, recording the Home Assistant user and whether they are an admin; the panel then
 loads the proxy path in a frame and renews the session while it is open. ``UiProxyView`` takes
 no Home Assistant login (a frame cannot send one), checks the cookie instead and passes the
-request on: never Home Assistant's own headers or cookies, only the server's session cookie
-for a non-admin's own Open Parcels login, and the integration's API token for admins only.
+request on: never Home Assistant's own headers or cookies. A request that brings an Open Parcels
+API token of its own (the API reference's "Try it" with a pasted token) keeps it; otherwise the
+server's session cookie goes on for a non-admin's own Open Parcels login, and the integration's
+API token for admins only.
 Responses are streamed as they arrive, so the live event stream works through it.
 """
 
@@ -97,6 +99,9 @@ _DROPPED_RESPONSE_HEADERS = frozenset(
     }
 )
 _COOKIE_PATH = re.compile(r";\s*path=[^;]*", re.IGNORECASE)
+# An Open Parcels API token (`opk_` and base64url, the server's auth/store.ts). Home Assistant's
+# own access tokens travel in Authorization too; only this shape is ever passed on.
+_OWN_BEARER = re.compile(r"Bearer opk_[A-Za-z0-9_-]{16,256}")
 
 
 def panel_url_path(entry_id: str) -> str:
@@ -258,7 +263,10 @@ def _request_headers(
     # address in OPENPARCELS_TRUST_PROXY. Whatever X-Forwarded-For the browser sent stays behind.
     if request.remote is not None:
         headers["X-Forwarded-For"] = request.remote
-    if admin_token is not None:
+    own = request.headers.get("Authorization")
+    if own is not None and _OWN_BEARER.fullmatch(own) is not None:
+        headers["Authorization"] = own
+    elif admin_token is not None:
         headers["Authorization"] = f"Bearer {admin_token}"
     elif (login := request.cookies.get(SERVER_SESSION_COOKIE)) is not None:
         headers["Cookie"] = f"{SERVER_SESSION_COOKIE}={login}"

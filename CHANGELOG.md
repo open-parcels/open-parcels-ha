@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.3 (2026-12-05)
+
+### Changed
+
+- The sidebar proxy passes a request's own Open Parcels API token through unchanged (the API
+  reference's "Try it" with a pasted token), for admins and other users alike; only without one
+  does an admin's request carry the integration's token. Only the server's token shape
+  (`Bearer opk_…`) passes: Home Assistant's own access tokens and any other `Authorization` stay
+  behind as before.
+
 ## 0.14.2 (2026-12-04)
 
 ### Fixed

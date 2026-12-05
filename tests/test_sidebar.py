@@ -213,6 +213,87 @@ async def test_non_admin_passes_through_to_the_login(
     assert request.headers["X-CSRF-Token"] == "c"
 
 
+# Made up, in the server's token shape: `opk_` and base64url.
+PASTED = "opk_" + "Q" * 43
+
+
+async def test_a_pasted_token_passes_through_for_admins(
+    hass: HomeAssistant,
+    proxied: MockConfigEntry,
+    server: FakeServer,
+    hass_client: ClientSessionGenerator,
+) -> None:
+    """The API reference's Try it sends its own token: it reaches the server, not the admin's."""
+    http = await hass_client()
+    ui = f"/api/open_parcels/ui/{proxied.entry_id}"
+    await http.post(f"/api/open_parcels/ui_session/{proxied.entry_id}")
+    await http.get(
+        f"{ui}/api/v1/parcels", headers={"Authorization": f"Bearer {PASTED}"}
+    )
+    assert server.last.headers["Authorization"] == f"Bearer {PASTED}"
+    assert "Cookie" not in server.last.headers
+
+
+async def test_a_pasted_token_passes_through_for_other_users(
+    hass: HomeAssistant,
+    proxied: MockConfigEntry,
+    server: FakeServer,
+    hass_client: ClientSessionGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """A non-admin's pasted token goes on, instead of their Open Parcels login."""
+    http = await hass_client(hass_read_only_access_token)
+    ui = f"/api/open_parcels/ui/{proxied.entry_id}"
+    await http.post(f"/api/open_parcels/ui_session/{proxied.entry_id}")
+    await http.post(f"{ui}/api/v1/session", json={"password": "x"})
+    await http.get(
+        f"{ui}/api/v1/parcels", headers={"Authorization": f"Bearer {PASTED}"}
+    )
+    assert server.last.headers["Authorization"] == f"Bearer {PASTED}"
+    assert "Cookie" not in server.last.headers
+
+
+@pytest.mark.parametrize(
+    "authorization",
+    [
+        "Bearer opk_short",
+        f"Basic {PASTED}",
+        f"Bearer {PASTED} extra",
+        "Bearer eyJhbGciOiJIUzI1NiJ9.e30.c2lnbmF0dXJl",
+    ],
+)
+async def test_other_authorization_never_passes(
+    hass: HomeAssistant,
+    proxied: MockConfigEntry,
+    server: FakeServer,
+    hass_client: ClientSessionGenerator,
+    hass_read_only_access_token: str,
+    authorization: str,
+) -> None:
+    """Home Assistant's own bearer, or anything not shaped like a server token, stays behind."""
+    http = await hass_client(hass_read_only_access_token)
+    ui = f"/api/open_parcels/ui/{proxied.entry_id}"
+    await http.post(f"/api/open_parcels/ui_session/{proxied.entry_id}")
+    await http.get(f"{ui}/api/v1/parcels", headers={"Authorization": authorization})
+    assert "Authorization" not in server.last.headers
+
+
+async def test_home_assistants_own_token_never_passes(
+    hass: HomeAssistant,
+    proxied: MockConfigEntry,
+    server: FakeServer,
+    hass_client: ClientSessionGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """The client's Home Assistant login (sent as a bearer token) does not reach the server."""
+    http = await hass_client(hass_read_only_access_token)
+    ui = f"/api/open_parcels/ui/{proxied.entry_id}"
+    await http.post(f"/api/open_parcels/ui_session/{proxied.entry_id}")
+    await http.get(f"{ui}/api/v1/parcels")
+    assert "Authorization" not in server.last.headers
+    assert hass_read_only_access_token not in str(server.last.headers)
+
+
 async def test_event_stream_is_not_buffered(
     hass: HomeAssistant,
     proxied: MockConfigEntry,
