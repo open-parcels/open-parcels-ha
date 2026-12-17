@@ -236,9 +236,14 @@ hub's for all of them.
 - **Delivered parcels: filter by** days or number of parcels, and the amount (default: last 7
   days).
 - **Show in the sidebar** (off; not offered when the Open Parcels HA app set the entry up, which
-  has its own panel): the server's web UI as a sidebar item for every user. Home Assistant passes
-  it through under `/api/open_parcels/ui/<entry id>`, so it works wherever Home Assistant does
-  (remotely, over HTTPS) while the server stays on the LAN; the live updates come through too.
+  has its own panel, nor when the server's address is plain `http://` on the network: only for
+  `https://` or a loopback address such as `http://localhost:3000`): the server's web UI as a
+  sidebar item for every user. Its pages run on Home Assistant's own origin, so over plain http
+  anyone who can alter that traffic could act in Home Assistant as whoever opens the panel. An
+  entry that had the option on with a plain-http address shows a repair issue instead; saving the
+  options drops the setting. Home Assistant passes it through under
+  `/api/open_parcels/ui/<entry id>`, so it works wherever Home Assistant does (remotely, over
+  HTTPS) while the server stays off the internet; the live updates come through too.
   Home Assistant admins are signed in with this integration's API token (its scopes apply, so
   managing tokens and server settings still needs the admin password); other users get the
   Open Parcels login, whose session stays limited to that path. Opening the item asks Home

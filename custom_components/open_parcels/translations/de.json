@@ -63,6 +63,7 @@
     "step": {
       "init": {
         "title": "Open-Parcels-Optionen",
+        "description": "Der Seitenleisten-Eintrag wird nur für einen Server angeboten, der über https:// oder auf diesem Gerät (localhost) erreicht wird: Die Seiten des Servers laufen als Teil von Home Assistant, über einfaches http könnte also jeder, der diesen Datenverkehr verändern kann, in Home Assistant als die Person handeln, die sie öffnet.",
         "data": {
           "resync_minutes": "Intervall für den vollständigen Abgleich",
           "include_history": "Statusverlauf einbeziehen",
@@ -422,6 +423,12 @@
     },
     "no_active_job": {
       "message": "Diese Verbindung hat keinen Auftrag zum Abbrechen."
+    }
+  },
+  "issues": {
+    "sidebar_unprotected": {
+      "title": "Open-Parcels-Eintrag in der Seitenleiste ist aus",
+      "description": "Der Seitenleisten-Eintrag von {title} ist eingeschaltet, aber die Adresse des Servers nutzt einfaches http im Netzwerk. Die Seiten des Servers laufen als Teil von Home Assistant, daher könnte jeder, der diesen Datenverkehr verändern kann, in Home Assistant als die Person handeln, die sie öffnet; der Eintrag bleibt deshalb aus.\n\nUm ihn anzuzeigen, ändere die Adresse mit **Neu konfigurieren** auf https://. Um diese Meldung zu schließen, öffne die Optionen der Integration und speichere sie: Das entfernt die Einstellung."
     }
   }
 }

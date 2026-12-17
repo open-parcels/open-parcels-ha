@@ -304,7 +304,6 @@ async def test_options(
             "order_entities": True,
             "delivered_filter_type": "parcels",
             "delivered_filter_amount": 5.0,
-            "sidebar_panel": True,
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -314,7 +313,6 @@ async def test_options(
         "order_entities": True,
         "delivered_filter_type": "parcels",
         "delivered_filter_amount": 5,
-        "sidebar_panel": True,
     }
     await hass.async_block_till_done()
     assert loaded.runtime_data.coordinator.update_interval.total_seconds() == 3600
@@ -337,3 +335,25 @@ async def test_options_leave_out_the_sidebar_for_the_app(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert "resync_minutes" in result["data_schema"].schema
     assert "sidebar_panel" not in result["data_schema"].schema
+
+
+@pytest.mark.parametrize(
+    ("url", "offered"),
+    [("https://parcels.example.test", True), ("http://parcels.example.test", False)],
+)
+async def test_options_offer_the_sidebar_only_for_a_protected_address(
+    hass: HomeAssistant, client: MagicMock, url: str, offered: bool
+) -> None:
+    """https:// (or loopback) gets the sidebar option; plain http does not (AU-6-2)."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        unique_id=url,
+        data={CONF_URL: url, CONF_API_TOKEN: TOKEN},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert ("sidebar_panel" in result["data_schema"].schema) is offered

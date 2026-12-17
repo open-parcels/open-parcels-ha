@@ -63,6 +63,7 @@
     "step": {
       "init": {
         "title": "Open Parcels options",
+        "description": "The sidebar item is offered only for a server reached over https:// or on this machine (localhost): the server's pages run as part of Home Assistant, so over plain http anyone who can alter that traffic could act in Home Assistant as whoever opens them.",
         "data": {
           "resync_minutes": "Full resync interval",
           "include_history": "Include status history",
@@ -422,6 +423,12 @@
     },
     "no_active_job": {
       "message": "This connection has no job to cancel."
+    }
+  },
+  "issues": {
+    "sidebar_unprotected": {
+      "title": "Open Parcels sidebar item is off",
+      "description": "The sidebar item of {title} is switched on, but the server's address uses plain http on the network. The server's pages run as part of Home Assistant, so anyone who can alter that traffic could act in Home Assistant as whoever opens them; the item therefore stays off.\n\nTo show it, change the address to https:// with **Reconfigure** on the integration. To dismiss this, open the integration's options and save them: that drops the setting."
     }
   }
 }

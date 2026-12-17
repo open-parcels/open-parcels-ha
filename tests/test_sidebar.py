@@ -13,6 +13,7 @@ from homeassistant.components import frontend
 from homeassistant.config_entries import SOURCE_HASSIO
 from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
@@ -393,3 +394,52 @@ def test_server_cookie_is_scoped_to_the_prefix() -> None:
         )
         == "op_session=v; HttpOnly; SameSite=Lax; Path=/api/open_parcels/ui/e"
     )
+
+
+@pytest.mark.parametrize(
+    ("url", "protected"),
+    [
+        ("https://parcels.example.test", True),
+        ("http://localhost:3000", True),
+        ("http://127.0.0.1:3000", True),
+        ("http://[::1]:3000", True),
+        ("http://192.168.1.10:3000", False),
+        ("http://parcels.example.test", False),
+        ("http://localhost.example.test", False),
+    ],
+)
+def test_only_protected_addresses_offer_the_sidebar(url: str, protected: bool) -> None:
+    """https:// or loopback; plain http on the network is never offered (AU-6-2)."""
+    assert sidebar.protected_address(url) is protected
+    assert sidebar.sidebar_offered(_entry(url)) is protected
+
+
+async def test_plain_http_with_the_option_raises_a_repair_issue(
+    hass: HomeAssistant, client: MagicMock
+) -> None:
+    """A stored option for a plain-http server shows nothing and says why (AU-6-2)."""
+    entry = _entry("http://one.example.test:3000", options={"sidebar_panel": True})
+    await _load(hass, entry)
+    issues = ir.async_get(hass)
+    issue_id = sidebar.sidebar_issue_id(entry.entry_id)
+    assert sidebar.panel_url_path(entry.entry_id) not in _panels(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert sidebar._panel_entry(hass, entry.entry_id) is None
+
+    # Saving the options drops the setting, and the issue goes with the next load.
+    hass.config_entries.async_update_entry(entry, options={})
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_removing_the_entry_removes_its_issue(
+    hass: HomeAssistant, client: MagicMock
+) -> None:
+    """The repair issue does not outlive its entry."""
+    entry = _entry("http://one.example.test:3000", options={"sidebar_panel": True})
+    await _load(hass, entry)
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    issue_id = sidebar.sidebar_issue_id(entry.entry_id)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None

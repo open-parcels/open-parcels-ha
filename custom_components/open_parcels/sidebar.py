@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from http import HTTPStatus
+import ipaddress
 import json
 import logging
 from pathlib import Path
@@ -37,6 +38,7 @@ from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.config_entries import SOURCE_HASSIO, ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.http import HomeAssistantView
 from yarl import URL
@@ -109,15 +111,73 @@ def panel_url_path(entry_id: str) -> str:
     return f"open-parcels-{entry_id.lower()}"
 
 
+def protected_address(url: str) -> bool:
+    """Whether the server is reached over https:// or on this machine (loopback).
+
+    The proxied pages run on Home Assistant's own origin: script in them can act in Home
+    Assistant as whoever opened the panel. Over plain http on the network, anyone who can
+    alter that traffic could inject such script, so the option needs one of these (AU-6-2).
+    """
+    parsed = URL(url)
+    if parsed.scheme == "https":
+        return True
+    host = (parsed.host or "").lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def sidebar_offered(entry: ConfigEntry) -> bool:
-    """The HA app brings its own ingress panel; only other entries offer the option."""
-    return entry.source != SOURCE_HASSIO
+    """Whether the option exists for this entry.
+
+    Not for the HA app, which brings its own ingress panel, and only for a protected address.
+    """
+    return entry.source != SOURCE_HASSIO and protected_address(entry.data[CONF_URL])
+
+
+def _sidebar_wanted(entry: ConfigEntry) -> bool:
+    return bool(entry.options.get(CONF_SIDEBAR_PANEL, DEFAULT_SIDEBAR_PANEL))
 
 
 def sidebar_enabled(entry: ConfigEntry) -> bool:
     """Whether this entry shows the sidebar item."""
-    return sidebar_offered(entry) and bool(
-        entry.options.get(CONF_SIDEBAR_PANEL, DEFAULT_SIDEBAR_PANEL)
+    return sidebar_offered(entry) and _sidebar_wanted(entry)
+
+
+def sidebar_issue_id(entry_id: str) -> str:
+    """The repair issue of an entry whose sidebar option cannot take effect."""
+    return f"sidebar_unprotected_{entry_id}"
+
+
+def async_check_sidebar(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Raise a repair issue while the option is on for an address that may not have it.
+
+    The option stays stored but does nothing; saving the options drops it (the form no longer
+    has it), and Reconfigure to an https:// address brings the sidebar item back.
+    """
+    issue_id = sidebar_issue_id(entry.entry_id)
+    if (
+        entry.source == SOURCE_HASSIO
+        or sidebar_offered(entry)
+        or not _sidebar_wanted(entry)
+    ):
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    _LOGGER.warning(
+        "The sidebar item of %s stays off: it needs an https:// or local address",
+        entry.title,
+    )
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="sidebar_unprotected",
+        translation_placeholders={"title": entry.title},
     )
 
 
