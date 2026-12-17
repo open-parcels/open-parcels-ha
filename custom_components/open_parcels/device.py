@@ -59,20 +59,17 @@ def hub_device_info(entry: ConfigEntry) -> DeviceInfo:
 def connection_device_name(
     connection: Mapping[str, Any], carriers: Mapping[str, str]
 ) -> str:
-    """Name a connection's device "<carrier> <label>", unless the label already says it.
+    """Name a connection's device by its label, or by its carrier without one.
 
-    With the connection labelled like the old integration's entry title (for
-    example "Germany (7c6c9a)"), the device name, and therefore every entity
-    id derived from it, matches what the per-carrier integration produced.
+    With the connection labelled like the old integration's device (for example
+    "DHL Germany (7c6c9a)"), the device name, and therefore every entity id
+    derived from it, matches what the per-carrier integration produced.
     """
-    provider = str(connection.get("provider") or "")
-    carrier = carriers.get(provider, provider)
     label = str(connection.get("label") or "").strip()
-    if not label:
-        return carrier
-    if not carrier or label.casefold().startswith(carrier.casefold()):
+    if label:
         return label
-    return f"{carrier} {label}"
+    provider = str(connection.get("provider") or "")
+    return carriers.get(provider, provider)
 
 
 def connection_device_info(

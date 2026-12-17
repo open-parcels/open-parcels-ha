@@ -40,7 +40,7 @@ def _event(**job: Any) -> str:
             "connection": {
                 "id": payloads.CONNECTION_DHL,
                 "provider": "dhl",
-                "label": "Germany (abc123)",
+                "label": "DHL Germany (abc123)",
                 "kind": "account",
             },
         }

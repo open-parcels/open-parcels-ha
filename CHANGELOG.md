@@ -11,6 +11,18 @@
 
 ### Changed
 
+- **Device names:** a connection with a label is named by its label alone, without the carrier in
+  front ("Germany (7c6c9a)" instead of "DHL Germany (7c6c9a)"); without a label it is still named
+  after its carrier. This renames the device of every labelled connection. Entity IDs that exist
+  keep theirs, but entities created from now on (a new parcel's tracker, for example) take the new
+  device name as their prefix: give the connection a label that matches the old name ("DHL Germany
+  (7c6c9a)") to keep the prefix. This also brings back the entity IDs of the old DHL integration,
+  which the DHL and Deutsche Post merge ("DHL & Deutsche Post") had broken.
+- **Show in the sidebar** is offered only when the server's address is `https://` or a loopback
+  address: the proxied pages run on Home Assistant's own origin, so over plain http on the network
+  anyone who can alter that traffic could act in Home Assistant as whoever opens the panel. An
+  entry that has the option on with such an address keeps the sidebar item off and shows a repair
+  issue; switch to `https://` with Reconfigure, or save the options to drop the setting.
 - Each event rebuilds only the parcel it names, and the device and entity registries are only
   walked when a connection's device, the tracked parcels or the order sensors changed: much less
   work for Home Assistant with thousands of parcels.

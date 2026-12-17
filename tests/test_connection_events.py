@@ -76,7 +76,8 @@ async def test_added_connection_gets_its_device_at_once(
     await hass.async_block_till_done()
     device = _device(hass, loaded, NEW_CONNECTION)
     assert device is not None
-    assert device.name == "GLS Made-up tracking"
+    # The label alone names the device.
+    assert device.name == "Made-up tracking"
     # The resync it asks for brings the fields the event lacks.
     assert client.async_get_connections.await_count >= 2
 

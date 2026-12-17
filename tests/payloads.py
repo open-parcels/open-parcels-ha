@@ -86,7 +86,7 @@ CONNECTIONS: list[dict[str, Any]] = [
         "id": CONNECTION_DHL,
         "provider": "dhl",
         "kind": "account",
-        "label": "Germany (abc123)",
+        "label": "DHL Germany (abc123)",
         "config": {"country": "de"},
         "has_secret": True,
         "state": "ok",
