@@ -106,9 +106,18 @@ def test_sorting_and_filters() -> None:
     ]
     delivered = [{"delivered_at": "2030-01-10T00:00:00Z"}, {"delivered_at": None}]
     now = datetime(2030, 1, 20, tzinfo=UTC)
-    assert apply_delivered_filter(
-        delivered, {"delivered_filter_amount": 5}, now=now
-    ) == [{"delivered_at": None}]
+    assert (
+        apply_delivered_filter(delivered, {"delivered_filter_amount": 5}, now=now) == []
+    )
+    # Without a delivery time the last change counts; without either the parcel is old.
+    untimed = [
+        {"delivered_at": None, "updated_at": "2030-01-18T00:00:00Z"},
+        {"delivered_at": None, "updated_at": "2030-01-02T00:00:00Z"},
+        {"delivered_at": None, "updated_at": None},
+    ]
+    assert apply_delivered_filter(untimed, {"delivered_filter_amount": 5}, now=now) == [
+        untimed[0]
+    ]
     assert (
         apply_delivered_filter(
             delivered,

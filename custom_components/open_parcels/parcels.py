@@ -196,11 +196,17 @@ def apply_delivered_filter(
     )
     if filter_type == "days":
         cutoff = (now or datetime.now(UTC)) - timedelta(days=amount)
+        # Without a delivery time the parcel's last change stands in; without either it
+        # counts as old, or it would stay in the list for ever (AU-6-10).
         return [
             parcel
             for parcel in parcels
-            if (moment := parse_iso(parcel.get("delivered_at"))) is None
-            or moment >= cutoff
+            if (
+                moment := parse_iso(parcel.get("delivered_at"))
+                or parse_iso(parcel.get("updated_at"))
+            )
+            is not None
+            and moment >= cutoff
         ]
     return parcels[:amount]
 
