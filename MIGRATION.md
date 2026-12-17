@@ -135,7 +135,7 @@ on every connection device and on the hub.
 
 | Old | New |
 |---|---|
-| `<carrier>.track_parcel` (`tracking_code`) | `open_parcels.track_parcel` (`tracking_number`, optional `carrier`, `label`, `direction`) |
+| `<carrier>.track_parcel` (`tracking_code`) | `open_parcels.track_parcel` (`tracking_number`, optional `label`, `direction`; the server picks the carrier) |
 | `<carrier>.untrack_parcel` (`tracking_code`) | `open_parcels.archive_parcel` (`tracking_number` or `parcel_id`) |
 | per-carrier refresh button | `open_parcels.refresh` (optionally for one parcel) |
 

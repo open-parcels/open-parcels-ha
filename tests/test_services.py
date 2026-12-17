@@ -34,7 +34,7 @@ async def test_track_parcel(
         return_response=True,
     )
     client.async_track_parcel.assert_awaited_once_with(
-        "TEST0000000009", carrier=None, label="Shoes", direction="receiving"
+        "TEST0000000009", label="Shoes", direction="receiving"
     )
     assert response == {"parcel_id": payloads.PARCEL_A, "carrier": "dhl"}
 
@@ -91,11 +91,12 @@ async def test_archive_errors(
     for bad in ({"parcel_id": "nope"}, {"tracking_number": " x "}):
         with pytest.raises(vol.Invalid):
             await hass.services.async_call(DOMAIN, "archive_parcel", bad, blocking=True)
+    # The server picks the carrier: naming one is refused (AU-6-8).
     with pytest.raises(vol.Invalid):
         await hass.services.async_call(
             DOMAIN,
             "track_parcel",
-            {"tracking_number": "TEST0000000009", "carrier": "x" * 65},
+            {"tracking_number": "TEST0000000009", "carrier": "dhl"},
             blocking=True,
         )
     client.async_archive_parcel.side_effect = OpenParcelsConnectionError("down")

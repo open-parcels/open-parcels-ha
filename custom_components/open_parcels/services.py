@@ -33,7 +33,6 @@ SERVICE_CANCEL_JOB = "cancel_job"
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_TRACKING_NUMBER = "tracking_number"
 ATTR_PARCEL_ID = "parcel_id"
-ATTR_CARRIER = "carrier"
 ATTR_LABEL = "label"
 ATTR_DIRECTION = "direction"
 ATTR_DEVICE_ID = "device_id"
@@ -42,7 +41,7 @@ ATTR_INPUT = "input"
 ATTR_CONFIRM = "confirm"
 
 _ENTRY = vol.Optional(ATTR_CONFIG_ENTRY_ID)
-# The server's own bounds: tracking codes 4-64 characters, carrier ids 1-64.
+# The server's own bounds: tracking codes 4-64 characters.
 _CODE = vol.All(cv.string, vol.Strip, vol.Length(4, 64))
 
 
@@ -58,7 +57,6 @@ TRACK_SCHEMA = vol.Schema(
     {
         _ENTRY: vol.All(cv.string, vol.Strip, vol.Length(min=1)),
         vol.Required(ATTR_TRACKING_NUMBER): _CODE,
-        vol.Optional(ATTR_CARRIER): vol.All(cv.string, vol.Strip, vol.Length(1, 64)),
         vol.Optional(ATTR_LABEL): vol.All(cv.string, vol.Length(max=120)),
         vol.Optional(ATTR_DIRECTION, default="receiving"): vol.In(
             ["receiving", "sending"]
@@ -155,7 +153,6 @@ async def _track(call: ServiceCall) -> ServiceResponse:
     try:
         parcel = await entry.runtime_data.client.async_track_parcel(
             call.data[ATTR_TRACKING_NUMBER],
-            carrier=call.data.get(ATTR_CARRIER),
             label=call.data.get(ATTR_LABEL),
             direction=call.data[ATTR_DIRECTION],
         )

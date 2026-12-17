@@ -3,6 +3,9 @@
 Version 2 (server 2.0, glossary pass): a "source" is a "connection", and parcel
 directions are "receiving" and "sending". Entity unique ids and connection device
 identifiers are rewritten in place, so entity ids, names and history stay.
+
+Version 2.2: the status sensor per parcel and the separate courier tracker of
+releases before 0.2 are removed; one tracker per open parcel replaced both.
 """
 
 from __future__ import annotations
@@ -69,6 +72,19 @@ async def _migrate_v1_ids(hass: HomeAssistant, entry: ConfigEntry) -> None:
             devices.async_update_device(device.id, new_identifiers=identifiers)
 
 
+@callback
+def _remove_parcel_sensors(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    entities = er.async_get(hass)
+    parcel_prefix = f"{entry.entry_id}_parcel_"
+    courier_prefix = f"{entry.entry_id}_courier_"
+    for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
+        uid = entity.unique_id
+        if uid.startswith(courier_prefix) or (
+            entity.domain == "sensor" and uid.startswith(parcel_prefix)
+        ):
+            entities.async_remove(entity.entity_id)
+
+
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Bring an entry from an older version to the current one."""
     if entry.version > 2:
@@ -76,5 +92,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return False
     if entry.version == 1:
         await _migrate_v1_ids(hass, entry)
-        hass.config_entries.async_update_entry(entry, version=2)
+        hass.config_entries.async_update_entry(entry, version=2, minor_version=1)
+    if entry.minor_version < 2:
+        _remove_parcel_sensors(hass, entry)
+        hass.config_entries.async_update_entry(entry, minor_version=2)
     return True

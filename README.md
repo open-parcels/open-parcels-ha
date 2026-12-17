@@ -220,7 +220,7 @@ hub's for all of them.
 
 | Service | Fields | Does |
 |---|---|---|
-| `open_parcels.track_parcel` | `tracking_number`, optional `carrier`, `label`, `direction`, `config_entry_id` | starts tracking a number; returns `parcel_id` and `carrier` |
+| `open_parcels.track_parcel` | `tracking_number`, optional `label`, `direction`, `config_entry_id` | starts tracking a number (the server picks the carrier); returns `parcel_id` and `carrier` |
 | `open_parcels.archive_parcel` | `tracking_number` or `parcel_id`, optional `config_entry_id` | archives the parcel on the server |
 | `open_parcels.refresh` | optional `tracking_number` or `parcel_id`, `config_entry_id` | runs the connections that follow the parcel (if given), then resyncs |
 | `open_parcels.run_action` | `device_id` (the connection's device), `action`, optional `input`, `confirm` | starts one of the connection's actions; a destructive one only with `confirm: true`; returns `url` for a link |

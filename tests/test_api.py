@@ -98,9 +98,7 @@ async def test_requests_send_token_and_parse(
     ]
     moment = datetime(2030, 1, 1, tzinfo=UTC)
     assert await client.async_get_calendar(moment, moment) == []
-    assert await client.async_track_parcel(
-        "TEST0001", carrier="dhl", label="Shoes"
-    ) == {"id": "p"}
+    assert await client.async_track_parcel("TEST0001", label="Shoes") == {"id": "p"}
     assert await client.async_archive_parcel("p") == {"id": "p"}
     assert await client.async_sync_connection("s") is None
 
@@ -110,7 +108,6 @@ async def test_requests_send_token_and_parse(
             assert data == {
                 "tracking_number": "TEST0001",
                 "direction": "receiving",
-                "carrier": "dhl",
                 "label": "Shoes",
             }
 
@@ -348,15 +345,11 @@ async def test_stream_errors() -> None:
 async def test_returns_route(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """GET /returns asks for the open ones; a server without returns gives none."""
+    """GET /returns asks for the open ones."""
     aioclient_mock.get(f"{API}/returns", json=[{"id": "r"}])
     client = _client(hass)
     assert await client.async_get_returns() == [{"id": "r"}]
     assert str(aioclient_mock.mock_calls[-1][1]).endswith("/returns?view=open")
-
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(f"{API}/returns", status=404, json={"error": "not_found"})
-    assert await client.async_get_returns() == []
 
 
 async def test_ids_are_escaped_in_paths(

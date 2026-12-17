@@ -147,7 +147,7 @@
   "services": {
     "track_parcel": {
       "name": "Track parcel",
-      "description": "Start tracking a parcel (package) by its tracking number. The carrier is detected from the number unless you name it.",
+      "description": "Start tracking a parcel (package) by its tracking number. The server works out the carrier from the number.",
       "fields": {
         "config_entry_id": {
           "name": "Server",
@@ -156,10 +156,6 @@
         "tracking_number": {
           "name": "Tracking number",
           "description": "The tracking number of the parcel."
-        },
-        "carrier": {
-          "name": "Carrier",
-          "description": "The carrier's Open Parcels id, for example dhl. Leave empty to detect it."
         },
         "label": {
           "name": "Label",

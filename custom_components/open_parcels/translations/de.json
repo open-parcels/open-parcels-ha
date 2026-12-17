@@ -147,7 +147,7 @@
   "services": {
     "track_parcel": {
       "name": "Paket verfolgen",
-      "description": "Ein Paket anhand seiner Sendungsnummer verfolgen. Der Paketdienst wird aus der Nummer erkannt, wenn du ihn nicht angibst.",
+      "description": "Ein Paket anhand seiner Sendungsnummer verfolgen. Der Server erkennt den Paketdienst aus der Nummer.",
       "fields": {
         "config_entry_id": {
           "name": "Server",
@@ -156,10 +156,6 @@
         "tracking_number": {
           "name": "Sendungsnummer",
           "description": "Die Sendungsnummer des Pakets."
-        },
-        "carrier": {
-          "name": "Paketdienst",
-          "description": "Die Open-Parcels-Kennung des Paketdienstes, zum Beispiel dhl. Leer lassen zum Erkennen."
         },
         "label": {
           "name": "Bezeichnung",

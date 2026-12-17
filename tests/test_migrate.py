@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.open_parcels.const import CONF_API_TOKEN, DOMAIN
@@ -70,7 +71,7 @@ async def test_v1_entry_is_migrated_in_place(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 2
+    assert (entry.version, entry.minor_version) == (2, 2)
     moved = entities.async_get(incoming.entity_id)
     assert moved is not None
     assert moved.unique_id == f"{entry.entry_id}_receiving_parcels"
@@ -91,3 +92,46 @@ async def test_newer_entry_is_refused(hass: HomeAssistant, client: MagicMock) ->
     )
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
+
+
+@pytest.mark.parametrize("minor_version", [1, 2])
+async def test_parcel_sensors_of_early_releases_are_removed_once(
+    hass: HomeAssistant, client: MagicMock, minor_version: int
+) -> None:
+    """Version 2.2 drops the per-parcel status sensor and courier tracker, once.
+
+    An entry already at 2.2 is not searched again on every registry sync (AU-6-8).
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=minor_version,
+        unique_id=URL,
+        data={CONF_URL: URL, CONF_API_TOKEN: TOKEN},
+    )
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    old_sensor = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}_parcel_{payloads.PARCEL_A}",
+        config_entry=entry,
+    )
+    old_courier = registry.async_get_or_create(
+        "device_tracker",
+        DOMAIN,
+        f"{entry.entry_id}_courier_{payloads.PARCEL_A}",
+        config_entry=entry,
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.minor_version == 2
+    removed = minor_version == 1
+    assert (registry.async_get(old_sensor.entity_id) is None) is removed
+    assert (registry.async_get(old_courier.entity_id) is None) is removed
+    assert (
+        hass.states.get("device_tracker.dhl_germany_abc123_parcel_test0000000001")
+        is not None
+    )

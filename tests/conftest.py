@@ -113,6 +113,7 @@ def entry() -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         version=2,
+        minor_version=2,
         title="Open Parcels",
         unique_id=URL,
         data={CONF_URL: URL, CONF_API_TOKEN: TOKEN},

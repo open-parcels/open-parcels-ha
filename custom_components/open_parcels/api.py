@@ -276,27 +276,21 @@ class OpenParcelsClient:
         return list(await self._request("GET", "/calendar", params=params))
 
     async def async_get_returns(self) -> list[dict[str, Any]]:
-        """GET /returns: the open returns; empty on a server without returns."""
-        try:
-            return list(await self._request("GET", "/returns", params={"view": "open"}))
-        except OpenParcelsNotFoundError:
-            return []
+        """GET /returns: the open returns."""
+        return list(await self._request("GET", "/returns", params={"view": "open"}))
 
     async def async_track_parcel(
         self,
         tracking_number: str,
         *,
-        carrier: str | None = None,
         label: str | None = None,
         direction: str = "receiving",
     ) -> dict[str, Any]:
-        """POST /parcels: start tracking a code."""
+        """POST /parcels: start tracking a code; the server picks the carrier."""
         body: dict[str, Any] = {
             "tracking_number": tracking_number,
             "direction": direction,
         }
-        if carrier:
-            body["carrier"] = carrier
         if label:
             body["label"] = label
         return dict(await self._request("POST", "/parcels", body=body))

@@ -9,10 +9,6 @@ track_parcel:
       example: "EXAMPLE0000000001"
       selector:
         text:
-    carrier:
-      example: dhl
-      selector:
-        text:
     label:
       selector:
         text:

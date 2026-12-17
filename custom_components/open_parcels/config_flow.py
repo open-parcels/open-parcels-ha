@@ -82,6 +82,7 @@ class OpenParcelsConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up an Open Parcels server."""
 
     VERSION = 2
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Start without a discovered server."""

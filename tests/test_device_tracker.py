@@ -8,8 +8,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.open_parcels.const import DOMAIN
-
 from . import payloads
 from .conftest import FakeStream
 
@@ -111,31 +109,6 @@ async def test_scan_position_and_finished_parcels(
     assert state.attributes["position_source"] == "scan"
     assert state.attributes["position_at"] == "2030-01-02T08:00:00.000Z"
     assert hass.states.get("device_tracker.open_parcels_parcel_test0000000004") is None
-
-
-async def test_legacy_parcel_entities_are_removed(
-    hass: HomeAssistant, entry: MockConfigEntry, client
-) -> None:
-    """Status sensors and courier trackers from earlier versions are dropped."""
-    entry.add_to_hass(hass)
-    registry = er.async_get(hass)
-    old_sensor = registry.async_get_or_create(
-        "sensor",
-        DOMAIN,
-        f"{entry.entry_id}_parcel_{payloads.PARCEL_A}",
-        config_entry=entry,
-    )
-    old_courier = registry.async_get_or_create(
-        "device_tracker",
-        DOMAIN,
-        f"{entry.entry_id}_courier_{payloads.PARCEL_A}",
-        config_entry=entry,
-    )
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    assert registry.async_get(old_sensor.entity_id) is None
-    assert registry.async_get(old_courier.entity_id) is None
-    assert hass.states.get(LIVE) is not None
 
 
 async def test_parcel_tracker_is_not_diagnostic(
