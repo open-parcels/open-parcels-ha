@@ -83,7 +83,7 @@ Assistant asks for a new one (reauthentication).
 
 Parcels that no connection follows (tracked by number only) live on the hub device.
 
-### One device per connection, e.g. "DHL Germany (abc123)"
+### One device per connection, e.g. "GLS Germany (abc123)"
 
 The device is named `<carrier> <connection label>`. When the label already starts with the carrier's
 name, the name is not repeated. It is linked to the hub (`via_device`).

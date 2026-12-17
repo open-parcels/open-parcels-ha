@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- The `carrier` field of the `open_parcels.track_parcel` action: the server picks the carrier from
+  the number and has ignored the field since 2.0. An automation that still passes it is refused;
+  remove the field there.
+- Open Parcels servers without returns are no longer supported (all 2.0 servers have them).
+
+### Changed
+
+- Each event rebuilds only the parcel it names, and the device and entity registries are only
+  walked when a connection's device, the tracked parcels or the order sensors changed: much less
+  work for Home Assistant with thousands of parcels.
+- A burst of server setting changes reloads everything once (plus once more afterwards), not once
+  per change.
+- The per-parcel status sensors and courier trackers of releases before 0.2 are removed once, when
+  the entry is migrated (config entry version 2.2), instead of being searched for on every update.
+
+### Fixed
+
+- Under the "days" filter, a delivered parcel without a delivery time stayed in the delivered lists
+  for ever: its last change stands in for the time now, and without either it counts as old.
+
 ## 0.14.3 (2026-12-05)
 
 ### Changed

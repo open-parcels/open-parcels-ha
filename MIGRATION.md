@@ -9,10 +9,19 @@ The entity keys, attribute names, status values and event names stay the same wh
 server provides the same data. What changes is listed below.
 
 **Keep the entity IDs of a carrier account.** Label the Open Parcels connection like the old config
-entry's title. For example, the DHL entry "Germany (7c6c9a)" produced the device "DHL Germany
-(7c6c9a)". A connection with the label `Germany (7c6c9a)` and the provider `dhl` produces the same
-device name, so its entity IDs share the old device prefix (`sensor.dhl_germany_7c6c9a_…`). The
-direction sensors are named for the glossary now: `_incoming_parcels` became `_receiving_parcels`
+entry's title. The device is named after the provider's display name and the label, so where the
+two match the old integration's names, the entity IDs share the old device prefix. For example,
+the GLS entry "Germany (7c6c9a)" produced the device "GLS Germany (7c6c9a)"; a connection with the
+label `Germany (7c6c9a)` and the provider `gls` produces the same device name, so its entity IDs
+are `sensor.gls_germany_7c6c9a_…` as before.
+
+DHL is the exception: the server has one provider for DHL and Deutsche Post, displayed as
+"DHL & Deutsche Post". A DHL connection labelled `Germany (7c6c9a)` becomes the device "DHL &
+Deutsche Post Germany (7c6c9a)" with entity IDs `sensor.dhl_deutsche_post_germany_7c6c9a_…`, and
+no label gives back the old `sensor.dhl_germany_7c6c9a_…`: rename those entities' IDs afterwards
+under Settings → Entities. The parcels' `carrier` attribute reads "DHL & Deutsche Post" too.
+
+The direction sensors are named for the glossary now: `_incoming_parcels` became `_receiving_parcels`
 and `_outgoing_…` became `_sending_…`, so automations on those must be updated.
 A **disabled** config entry keeps its entities in the registry, so their IDs stay taken and the
 new entities would get a `_2` suffix. To avoid that, do one of these before adding Open Parcels:
@@ -102,7 +111,7 @@ customisations and history stay**. What does change, and needs a look in automat
 
 | Old | New |
 |---|---|
-| `carrier` (display name such as "DHL") | unchanged; the server's id is in the new `carrier_id` |
+| `carrier` (display name such as "GLS") | unchanged (DHL's reads "DHL & Deutsche Post"); the server's id is in the new `carrier_id` |
 | `status` | unchanged values. A manual status set on the server wins; the carrier's own is in the new `carrier_status` |
 | `weight`, `dimensions` | always `null` (the server does not publish them) |
 | `raw` | always `null` (the server does not publish raw payloads to clients) |
