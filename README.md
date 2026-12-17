@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/open-parcels/open-parcels/master/docs/branding/banner-on-dark.png">
-    <img alt="Open Parcels" src="https://raw.githubusercontent.com/open-parcels/open-parcels/master/docs/branding/banner-on-light.png" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/open-parcels/open-parcels/main/docs/branding/banner-on-dark.png">
+    <img alt="Open Parcels" src="https://raw.githubusercontent.com/open-parcels/open-parcels/main/docs/branding/banner-on-light.png" width="640">
   </picture>
 </p>
 <p align="center">
@@ -31,9 +31,9 @@ Coming from the per-carrier parcel integrations or the Parcel Aggregator? See
 ## Requirements
 
 - An Open Parcels server 2.0 or newer (its glossary API names), reachable from Home Assistant. This can be the Home Assistant app or a
-  container such as `http://192.168.1.10:4000`.
+  container such as `http://192.168.1.10:3000`.
 - An API token with the scopes **read** and **write**. Create it in the Open Parcels web interface
-  under Settings → API tokens. With the **admin** scope as well, the hub also gets **Back up now**
+  under **Admin → API tokens**. With the **admin** scope as well, the hub also gets **Back up now**
   and the last backup sensor names the backup file; without it the sensor shows the time and the
   result only.
 - Home Assistant 2025.12 or newer.

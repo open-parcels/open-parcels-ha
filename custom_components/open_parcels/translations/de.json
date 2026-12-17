@@ -11,7 +11,7 @@
           "api_token": "API-Token"
         },
         "data_description": {
-          "url": "Zum Beispiel http://192.168.1.10:4000 oder die Tailscale-Adresse.",
+          "url": "Zum Beispiel http://192.168.1.10:3000 oder die Tailscale-Adresse.",
           "api_token": "Braucht die Berechtigungen read und write."
         }
       },
@@ -36,7 +36,7 @@
           "api_token": "API-Token"
         },
         "data_description": {
-          "url": "Zum Beispiel http://192.168.1.10:4000 oder die Tailscale-Adresse.",
+          "url": "Zum Beispiel http://192.168.1.10:3000 oder die Tailscale-Adresse.",
           "api_token": "Braucht die Berechtigungen read und write."
         }
       },
