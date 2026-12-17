@@ -12,7 +12,6 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -59,12 +58,7 @@ from .const import (
     STATUS_EVENTS,
     STATUS_REFRESH_COOLDOWN_SECONDS,
 )
-from .device import (
-    connection_device_info,
-    connection_identifier,
-    find_device,
-    hub_identifier,
-)
+from .device import connection_identifier, find_device, hub_identifier
 from .jobs import actions_by_provider, handle_job_event, newest_jobs
 from .merge import (
     GONE_EVENTS,
@@ -99,6 +93,7 @@ from .parcels import (
     sort_parcels_by_ts,
     to_suite_parcel,
 )
+from .registry import sync_registry
 from .returns import return_summary
 from .texts import async_texts
 
@@ -165,6 +160,13 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
         # Views computed from `data`, dropped whenever the listeners are told it changed
         # (HA-022): every entity reads them on each update.
         self._views: dict[object, Any] = {}
+        # Each parcel's suite shape with the raw parcel it was built from. The merges
+        # replace a changed parcel's dict, never edit it, so an unchanged one is reused
+        # as long as its dict and the carrier names are the same objects (AU-6-3).
+        self._suite_cache: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+        self._suite_carriers: dict[str, str] | None = None
+        # What the last registry sync worked from (registry.py); None forces one.
+        self.registry_inputs: object = None
         # Bus-event deduplication: the newest server sequence handled, whether the
         # current message repeats one, and the change last fired per event and id.
         self._max_seq: int | None = None
@@ -218,17 +220,29 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
 
     def _suite_by_id(self) -> dict[str, dict[str, Any]]:
         """Every parcel in the suite's shape, by id; built once per data change."""
-        cached = self._views.get("suite")
-        if cached is None:
-            cached = self._views["suite"] = {
-                parcel_id: to_suite_parcel(
+        suite: dict[str, dict[str, Any]] | None = self._views.get("suite")
+        if suite is not None:
+            return suite
+        carriers = self.data.carriers if self.data else {}
+        if carriers is not self._suite_carriers:
+            self._suite_cache = {}
+            self._suite_carriers = carriers
+        built: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+        for parcel_id, raw in self._parcels.items():
+            hit = self._suite_cache.get(parcel_id)
+            if hit is None or hit[0] is not raw:
+                hit = (
                     raw,
-                    include_history=self.include_history,
-                    carrier_names=self.data.carriers,
+                    to_suite_parcel(
+                        raw,
+                        include_history=self.include_history,
+                        carrier_names=carriers,
+                    ),
                 )
-                for parcel_id, raw in self._parcels.items()
-            }
-        return cached
+            built[parcel_id] = hit
+        self._suite_cache = built
+        suite = self._views["suite"] = {pid: hit[1] for pid, hit in built.items()}
+        return suite
 
     def suite_parcel(self, parcel_id: str) -> dict[str, Any] | None:
         """The suite-shaped parcel for an id, or None when it is gone."""
@@ -537,60 +551,7 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
     @callback
     def async_sync_registry(self) -> None:
         """Create a device per connection and drop devices and entities that are gone."""
-        if self.loaded_data is None:
-            return
-        entry = self.config_entry
-        devices = dr.async_get(self.hass)
-        hub = find_device(self.hass, entry.entry_id, hub_identifier(entry.entry_id))
-        for connection in self.data.connections.values():
-            info = connection_device_info(entry, connection, self.data.carriers)
-            device = devices.async_get_or_create(config_entry_id=entry.entry_id, **info)
-            if hub is not None and device.via_device_id != hub.id:
-                devices.async_update_device(device.id, via_device_id=hub.id)
-
-        tracked = self.tracked_parcel_ids()
-        orders = self.order_keys()
-        entities = er.async_get(self.hass)
-        parcel_prefix = f"{entry.entry_id}_parcel_"
-        courier_prefix = f"{entry.entry_id}_courier_"
-        order_prefix = f"{entry.entry_id}_order_"
-        for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
-            uid = entity.unique_id
-            if uid.startswith(order_prefix):
-                # Finished orders, and every order once the option is off.
-                if uid[len(order_prefix) :] not in orders:
-                    entities.async_remove(entity.entity_id)
-                continue
-            # Earlier versions had a status sensor per parcel and a separate courier
-            # tracker; one tracker per open parcel replaces both.
-            legacy = uid.startswith(courier_prefix) or (
-                entity.domain == "sensor" and uid.startswith(parcel_prefix)
-            )
-            if legacy:
-                entities.async_remove(entity.entity_id)
-                continue
-            if not uid.startswith(parcel_prefix):
-                continue
-            parcel_id = uid[len(parcel_prefix) :]
-            if parcel_id not in tracked:
-                entities.async_remove(entity.entity_id)
-                continue
-            # A parcel whose owning connection was removed or changed moves to its new
-            # owner's device first, so removing the old device does not take it along.
-            owner = self.device_id_for_connection(
-                owner_connection_id(self.data.parcels.get(parcel_id) or {})
-            )
-            if owner is not None and entity.device_id != owner:
-                entities.async_update_entity(entity.entity_id, device_id=owner)
-
-        wanted = {
-            connection_identifier(entry.entry_id, sid) for sid in self.data.connections
-        } | {hub_identifier(entry.entry_id)}
-        # A device belongs to exactly one config entry, so one this entry no longer
-        # wants is removed outright (remove_config_entry_id breaks in HA 2027.8).
-        for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
-            if not device.identifiers & wanted:
-                devices.async_remove_device(device.id)
+        sync_registry(self)
 
     # ------------------------------------------------------------ the stream
 
@@ -678,8 +639,9 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
             return
         if event == SETTINGS_UPDATED_EVENT:
             # How parcels are named (or the home location) changed on the server:
-            # every parcel's display name may differ, so read everything again.
-            self.async_start_refresh(debounced=False)
+            # every parcel's display name may differ, so read everything again. Debounced:
+            # the first change reloads at once, a burst of them adds one more reload.
+            self.async_start_refresh(debounced=True)
             return
         if self._reload_log is not None:
             # A reload is in flight: its snapshot may predate this message.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import json
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
@@ -585,3 +585,70 @@ async def test_views_are_cached_until_the_data_changes(
     await hass.async_block_till_done()
     assert coordinator.buckets() is not first
     assert coordinator.suite_parcel(payloads.PARCEL_B)["status"] == "returning"
+
+
+async def test_one_parcel_event_rebuilds_only_that_parcel(
+    hass: HomeAssistant, loaded: MockConfigEntry, stream: FakeStream, client: MagicMock
+) -> None:
+    """An event rebuilds the suite shape of the parcel it names, not every one (AU-6-3)."""
+    coordinator = loaded.runtime_data.coordinator
+    before_a = coordinator.suite_parcel(payloads.PARCEL_A)
+    before_b = coordinator.suite_parcel(payloads.PARCEL_B)
+    stream.push(
+        "parcel.updated",
+        json.dumps({"parcel": _parcel(1, label="Shoes"), "changes": {}}),
+        "96",
+    )
+    await hass.async_block_till_done()
+    assert coordinator.suite_parcel(payloads.PARCEL_A) is before_a
+    after_b = coordinator.suite_parcel(payloads.PARCEL_B)
+    assert after_b is not before_b
+    assert after_b["label"] == "Shoes"
+
+    # A full reload brings new carrier names: every parcel is built again.
+    client.async_get_carriers.return_value = [
+        {**carrier, "name": f"{carrier.get('name')} (renamed)"}
+        for carrier in payloads.CARRIERS
+    ]
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    renamed = coordinator.suite_parcel(payloads.PARCEL_A)
+    assert renamed is not before_a
+    assert renamed["carrier"].endswith("(renamed)")
+
+
+async def test_registry_is_walked_only_when_its_inputs_change(
+    hass: HomeAssistant, loaded: MockConfigEntry, stream: FakeStream
+) -> None:
+    """An event that changes no device, tracker or order skips the registry (AU-6-3)."""
+    with patch(
+        "custom_components.open_parcels.registry.er.async_entries_for_config_entry",
+        wraps=er.async_entries_for_config_entry,
+    ) as walked:
+        stream.push(
+            "parcel.updated",
+            json.dumps({"parcel": _parcel(1, label="Shoes"), "changes": {}}),
+            "97",
+        )
+        await hass.async_block_till_done()
+        assert walked.call_count == 0
+
+        stream.push(
+            "parcel.delivered",
+            json.dumps({"parcel": _parcel(1, status="delivered", delivered=True)}),
+            "98",
+        )
+        await hass.async_block_till_done()
+        assert walked.call_count == 1
+    assert hass.states.get("device_tracker.gls_99999_parcel_test0000000002") is None
+
+
+async def test_a_burst_of_settings_changes_reloads_once(
+    hass: HomeAssistant, loaded: MockConfigEntry, client: MagicMock, stream: FakeStream
+) -> None:
+    """settings.updated reloads at once; more of them meanwhile do not each reload (AU-6-9)."""
+    calls = client.async_get_parcels.await_count
+    for _ in range(5):
+        stream.push("settings.updated", '{"changed": "parcel_label"}')
+    await hass.async_block_till_done()
+    assert client.async_get_parcels.await_count == calls + 1
