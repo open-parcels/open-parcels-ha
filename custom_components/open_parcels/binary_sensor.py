@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.binary_sensor import (
+# The documented import path. BinarySensorDeviceClass moved to binary_sensor.const after
+# 2025.12 (which has no such module) and is re-exported here without __all__, which strict mypy
+# calls a private import.
+from homeassistant.components.binary_sensor import (  # type: ignore[attr-defined]
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )

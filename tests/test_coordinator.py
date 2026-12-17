@@ -411,6 +411,9 @@ async def test_resync_removes_what_the_server_no_longer_has(
 
     The device is removed through the supported API: no deprecation report.
     """
+    gls_identifier = (DOMAIN, f"{loaded.entry_id}_connection_{payloads.CONNECTION_GLS}")
+    gls_device = find_device(hass, loaded.entry_id, gls_identifier)
+    assert gls_device is not None
     client.async_get_connections.side_effect = lambda: [
         dict(s) for s in payloads.CONNECTIONS if s["id"] != payloads.CONNECTION_GLS
     ]
@@ -419,9 +422,10 @@ async def test_resync_removes_what_the_server_no_longer_has(
     ]
     await loaded.runtime_data.coordinator.async_refresh()
     await hass.async_block_till_done()
-    gls_identifier = (DOMAIN, f"{loaded.entry_id}_connection_{payloads.CONNECTION_GLS}")
     assert find_device(hass, loaded.entry_id, gls_identifier) is None
-    assert dr.async_get(hass).async_get_device(identifiers={gls_identifier}) is None
+    # Removed outright, not just unlinked from this entry (by id: the lookups by
+    # identifier differ between the supported releases).
+    assert dr.async_get(hass).async_get(gls_device.id) is None
     assert "remove_config_entry_id" not in caplog.text
     assert hass.states.get("device_tracker.gls_99999_parcel_test0000000002") is None
     assert hass.states.get("sensor.open_parcels_receiving_parcels").state == "1"

@@ -11,7 +11,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.device_tracker.config_entry import TrackerEntity
+# The documented import path; the defining module moved (config_entry up to 2025.12, entity since,
+# where the config_entry alias is deprecated). Not listed in __all__, which strict mypy calls a
+# private import.
+from homeassistant.components.device_tracker import TrackerEntity  # type: ignore[attr-defined]
 from homeassistant.components.device_tracker.const import SourceType
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
