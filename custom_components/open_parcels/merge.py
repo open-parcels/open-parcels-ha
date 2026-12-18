@@ -43,6 +43,8 @@ class CourierPosition:
     accuracy: float | None
     position_at: str | None
     stops_away: int | None
+    # True when stops_away is only a lower bound ("more than N stops", e.g. DHL far away).
+    stops_more: bool
 
 
 @dataclass(slots=True)
@@ -83,6 +85,7 @@ def courier_position(values: Mapping[str, Any]) -> CourierPosition | None:
         accuracy=_number(values.get("accuracy")),
         position_at=values.get("position_at"),
         stops_away=stops if isinstance(stops, int) else None,
+        stops_more=values.get("stops_more") is True,
     )
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `stops_more` on a parcel's tracker: `true` when `stops_away` is only a lower bound, as when
+  DHL says "more than 10 stops" while the courier is still far away (server with `stops_more`).
+
 ## 0.15.0 (2026-12-18)
 
 ### Removed

@@ -128,6 +128,7 @@ class ParcelPosition:
     at: str | None
     source: str
     stops_away: int | None
+    stops_more: bool
 
 
 class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
@@ -392,6 +393,7 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
                 at=courier.position_at,
                 source="courier",
                 stops_away=courier.stops_away,
+                stops_more=courier.stops_more,
             )
         raw = self._parcels.get(parcel_id) or {}
         location = raw.get("location") or {}
@@ -408,6 +410,7 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
             at=location.get("at"),
             source="courier" if location.get("source") == "courier" else "scan",
             stops_away=None,
+            stops_more=False,
         )
 
     def device_id_for_connection(self, connection_id: str | None) -> str | None:
@@ -923,6 +926,7 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
             parcel.get("expected_to"),
             live.get("state"),
             live.get("stops_away"),
+            live.get("stops_more"),
         ]
         self.fire_once(
             (f"{DOMAIN}_{SERVER_EVENT_SUFFIXES[event_type]}", parcel_id),

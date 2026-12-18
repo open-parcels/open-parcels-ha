@@ -71,6 +71,7 @@ class ParcelTracker(OpenParcelsEntity, TrackerEntity):
             "position_at",
             "position_source",
             "stops_away",
+            "stops_more",
             # Who sent it, where to fetch it and what it is called stay out of
             # history; so does whether the courier was in a zone (HA-024).
             "in_zones",
@@ -195,4 +196,6 @@ class ParcelTracker(OpenParcelsEntity, TrackerEntity):
             "position_source": position.source if position else None,
             "position_at": position.at if position else None,
             "stops_away": position.stops_away if position else None,
+            # stops_away is only a lower bound: "more than N stops".
+            "stops_more": position.stops_more if position else False,
         }

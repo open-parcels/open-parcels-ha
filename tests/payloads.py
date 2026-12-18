@@ -193,6 +193,7 @@ def parcels(now_iso_expected: str = "2030-01-02T12:00:00.000Z") -> list[dict[str
                 live={
                     "state": "en_route",
                     "stops_away": 3,
+                    "stops_more": False,
                     "latitude": 50.0,
                     "longitude": 8.0,
                     "accuracy": 15,

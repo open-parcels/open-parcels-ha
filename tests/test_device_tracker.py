@@ -24,6 +24,7 @@ async def test_courier_position_then_none(
     assert state.state == "out_for_delivery"
     assert state.attributes["latitude"] == 50.0
     assert state.attributes["stops_away"] == 3
+    assert state.attributes["stops_more"] is False
     assert state.attributes["gps_accuracy"] == 15
     assert state.attributes["position_source"] == "courier"
     assert state.attributes["tracking_number"] == "TEST0000000001"
@@ -37,7 +38,9 @@ async def test_courier_position_then_none(
                 "longitude": 8.5,
                 "accuracy": None,
                 "position_at": "2030-01-02T09:31:00.000Z",
-                "stops_away": 2,
+                # Far away some carriers only say "more than 10 stops".
+                "stops_away": 10,
+                "stops_more": True,
             }
         ),
     )
@@ -50,7 +53,8 @@ async def test_courier_position_then_none(
     assert state.attributes["latitude"] == 50.5
     assert state.attributes["gps_accuracy"] == 0
     assert state.attributes["position_at"] == "2030-01-02T09:31:00.000Z"
-    assert state.attributes["stops_away"] == 2
+    assert state.attributes["stops_away"] == 10
+    assert state.attributes["stops_more"] is True
 
     entity = hass.data["device_tracker"].get_entity(LIVE)
     assert {"latitude", "longitude", "gps_accuracy", "history"} <= set(
