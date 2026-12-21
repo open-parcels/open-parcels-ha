@@ -275,9 +275,9 @@ class OpenParcelsClient:
         params = {"from": start.isoformat(), "to": end.isoformat()}
         return list(await self._request("GET", "/calendar", params=params))
 
-    async def async_get_returns(self) -> list[dict[str, Any]]:
-        """GET /returns: the open returns."""
-        return list(await self._request("GET", "/returns", params={"view": "open"}))
+    async def async_get_returns(self, *, limit: int) -> list[dict[str, Any]]:
+        """GET /returns: the open returns, every page."""
+        return await self._get_pages("/returns", {"view": "open"}, limit)
 
     async def async_track_parcel(
         self,

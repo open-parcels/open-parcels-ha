@@ -52,6 +52,7 @@ from .const import (
     RECONNECT_REFRESH_DELAY_SECONDS,
     RESYNC_EVENT,
     RETURN_EVENT_SUFFIXES,
+    RETURN_LIST_LIMIT,
     SERVER_EVENT_SUFFIXES,
     SETTINGS_UPDATED_EVENT,
     SIGNAL_LIVE_POSITION,
@@ -448,7 +449,7 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
                     self.client.async_get_parcels(
                         include_history=self.include_history, limit=PARCEL_LIST_LIMIT
                     ),
-                    self.client.async_get_returns(),
+                    self.client.async_get_returns(limit=RETURN_LIST_LIMIT),
                     self.client.async_get_orders(limit=ORDER_LIST_LIMIT),
                 ),
                 asyncio.gather(

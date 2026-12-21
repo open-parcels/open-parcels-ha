@@ -345,11 +345,12 @@ async def test_stream_errors() -> None:
 async def test_returns_route(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """GET /returns asks for the open ones."""
+    """GET /returns asks for the open ones, a page at a time."""
     aioclient_mock.get(f"{API}/returns", json=[{"id": "r"}])
     client = _client(hass)
-    assert await client.async_get_returns() == [{"id": "r"}]
-    assert str(aioclient_mock.mock_calls[-1][1]).endswith("/returns?view=open")
+    assert await client.async_get_returns(limit=500) == [{"id": "r"}]
+    query = aioclient_mock.mock_calls[-1][1].query
+    assert (query["view"], query["limit"], query["offset"]) == ("open", "500", "0")
 
 
 async def test_ids_are_escaped_in_paths(

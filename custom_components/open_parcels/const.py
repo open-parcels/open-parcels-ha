@@ -139,6 +139,7 @@ ORDER_DELETED_EVENT = "order.deleted"
 PARCEL_IMPORTED_EVENT = "parcel.imported"
 # Page size for the open orders (the server's maximum is 500).
 ORDER_LIST_LIMIT = 500
+RETURN_LIST_LIMIT = 500
 # A backup finished (scheduled, manual or before "delete everything"); a failed one is
 # fired on the bus as f"{DOMAIN}_backup_failed".
 BACKUP_FINISHED_EVENT = "backup.finished"

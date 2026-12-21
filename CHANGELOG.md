@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Open returns are read a page at a time, following `X-Next-Offset`, like parcels and orders
+  (server with paged returns).
+
 ## 0.15.1 (2026-12-18)
 
 ### Added
