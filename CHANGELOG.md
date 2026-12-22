@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.3 (2026-12-22)
+
+### Changed
+
+- A parcel picture is kept by the browser only as long as the server allows: a collage missing
+  an item picture (one failed to load) comes back after a minute instead of 12 hours.
+
 ## 0.15.2 (2026-12-21)
 
 ### Changed

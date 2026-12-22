@@ -11,7 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.open_parcels import picture as picture_module
-from custom_components.open_parcels.api import OpenParcelsConnectionError
+from custom_components.open_parcels.api import OpenParcelsConnectionError, ParcelPicture
 from custom_components.open_parcels.const import CONF_ORDER_ENTITIES
 from custom_components.open_parcels.parcels import order_key
 
@@ -89,13 +89,24 @@ async def test_names_and_signed_pictures(
 
     picture = lamp.attributes["entity_picture"]
     assert picture.startswith(f"/api/open_parcels/picture/{entry.entry_id}/")
-    client.async_get_parcel_picture = AsyncMock(return_value=b"\x89PNG made up")
+    client.async_get_parcel_picture = AsyncMock(
+        return_value=ParcelPicture(b"\x89PNG made up", None)
+    )
     http = await hass_client_no_auth()
     response = await http.get(picture)
     assert response.status == 200
     assert response.content_type == "image/png"
     assert await response.read() == b"\x89PNG made up"
+    assert (
+        response.headers["Cache-Control"]
+        == f"private, max-age={picture_module.WINDOW_SECONDS}"
+    )
     client.async_get_parcel_picture.assert_awaited_with(payloads.PARCEL_A)
+    # A collage missing a picture is kept only as long as the server says (AU-6-10).
+    client.async_get_parcel_picture = AsyncMock(
+        return_value=ParcelPicture(b"\x89PNG made up", 60)
+    )
+    assert (await http.get(picture)).headers["Cache-Control"] == "private, max-age=60"
 
     # A made-up or altered address gets nothing.
     assert (await http.get(picture.replace("sig=", "sig=0"))).status == 403
@@ -110,7 +121,9 @@ async def test_names_and_signed_pictures(
     assert (await http.get(picture)).status == 502
 
     # An address lives for its window and the next one, then expires (HA-019).
-    client.async_get_parcel_picture = AsyncMock(return_value=b"\x89PNG made up")
+    client.async_get_parcel_picture = AsyncMock(
+        return_value=ParcelPicture(b"\x89PNG made up", None)
+    )
     window = picture_module.current_window()
     with patch.object(picture_module, "current_window", return_value=window + 1):
         assert (await http.get(picture)).status == 200

@@ -20,6 +20,7 @@ from custom_components.open_parcels.api import (
     OpenParcelsError,
     OpenParcelsNotFoundError,
     OpenParcelsScopeError,
+    ParcelPicture,
     SseParser,
     normalize_url,
 )
@@ -368,10 +369,16 @@ async def test_parcel_picture(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """The picture comes as bytes; a parcel without pictures gives None."""
-    aioclient_mock.get(f"{API}/parcels/p/picture", content=b"\x89PNG made up")
+    aioclient_mock.get(
+        f"{API}/parcels/p/picture",
+        content=b"\x89PNG made up",
+        headers={"Cache-Control": "private, max-age=60"},
+    )
     aioclient_mock.get(f"{API}/parcels/q/picture", status=404, json={})
     client = _client(hass)
-    assert await client.async_get_parcel_picture("p") == b"\x89PNG made up"
+    assert await client.async_get_parcel_picture("p") == ParcelPicture(
+        b"\x89PNG made up", 60
+    )
     assert await client.async_get_parcel_picture("q") is None
     _, _, _, headers = aioclient_mock.mock_calls[0]
     assert headers == {"Authorization": f"Bearer {TOKEN}"}

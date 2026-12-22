@@ -2,6 +2,8 @@ pytest
 pytest-asyncio
 pytest-cov
 pytest-homeassistant-custom-component
+# Home Assistant's own pin (package_constraints.txt); a newer one breaks its test fixtures.
+habluetooth==7.1.2
 ruff==0.17.0
 mypy==2.4.0
 

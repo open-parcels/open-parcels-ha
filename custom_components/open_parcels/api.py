@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 import json
 import logging
+import re
 from typing import Any
 from urllib.parse import quote
 import uuid
@@ -141,6 +142,23 @@ def _segment(value: str) -> str:
     return quote(value, safe="")
 
 
+@dataclass(frozen=True)
+class ParcelPicture:
+    """A parcel's picture and how long the server lets it be kept, in seconds."""
+
+    png: bytes
+    max_age: int | None
+
+
+_MAX_AGE = re.compile(r"max-age=(\d+)")
+
+
+def _max_age(cache_control: str | None) -> int | None:
+    """The `max-age` of a Cache-Control header, None without one."""
+    match = _MAX_AGE.search(cache_control or "")
+    return None if match is None else int(match.group(1))
+
+
 class OpenParcelsClient:
     """Thin async client; every method maps to one API route."""
 
@@ -204,15 +222,19 @@ class OpenParcelsClient:
         except (aiohttp.ClientError, TimeoutError) as err:
             raise OpenParcelsConnectionError(str(err) or type(err).__name__) from err
 
-    async def async_get_parcel_picture(self, parcel_id: str) -> bytes | None:
-        """GET /parcels/{id}/picture: the item pictures as one PNG; None without any."""
+    async def async_get_parcel_picture(self, parcel_id: str) -> ParcelPicture | None:
+        """GET /parcels/{id}/picture: the item pictures as one PNG; None without any.
+
+        A collage missing a picture that failed to load comes with a short max-age, so
+        it is fetched again soon (AU-6-10).
+        """
         try:
-            png, _ = await self._exchange(
+            png, headers = await self._exchange(
                 "GET", f"/parcels/{_segment(parcel_id)}/picture", binary=True
             )
         except OpenParcelsNotFoundError:
             return None
-        return bytes(png)
+        return ParcelPicture(bytes(png), _max_age(headers.get("Cache-Control")))
 
     async def async_get_connections(self) -> list[dict[str, Any]]:
         """GET /connections."""

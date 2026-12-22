@@ -92,15 +92,19 @@ class ParcelPictureView(HomeAssistantView):
         if not hmac.compare_digest(request.query.get("sig", ""), expected):
             return web.Response(status=HTTPStatus.FORBIDDEN)
         try:
-            png = await entry.runtime_data.client.async_get_parcel_picture(parcel_id)
+            picture = await entry.runtime_data.client.async_get_parcel_picture(
+                parcel_id
+            )
         except OpenParcelsError:
             return web.Response(status=HTTPStatus.BAD_GATEWAY)
-        if png is None:
+        if picture is None:
             return web.Response(status=HTTPStatus.NOT_FOUND)
+        # The address changes with the items and the window, so the picture may be
+        # kept for as long as the address lives, unless the server says less (a
+        # collage missing a picture, AU-6-10).
+        max_age = min(picture.max_age or WINDOW_SECONDS, WINDOW_SECONDS)
         return web.Response(
-            body=png,
+            body=picture.png,
             content_type="image/png",
-            # The address changes with the items and the window, so the picture
-            # may be kept for as long as the address lives.
-            headers={"Cache-Control": f"private, max-age={WINDOW_SECONDS}"},
+            headers={"Cache-Control": f"private, max-age={max_age}"},
         )
