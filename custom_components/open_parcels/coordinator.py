@@ -21,7 +21,7 @@ from .api import (
     OpenParcelsAuthError,
     OpenParcelsClient,
     OpenParcelsError,
-    OpenParcelsScopeError,
+    OpenParcelsSyncExpiredError,
     SseMessage,
 )
 from .const import (
@@ -43,33 +43,33 @@ from .const import (
     OPEN_STATUSES,
     ORDER_CREATED_EVENT,
     ORDER_DELETED_EVENT,
-    ORDER_LIST_LIMIT,
     ORDER_UPDATED_EVENT,
     PARCEL_IMPORTED_EVENT,
-    PARCEL_LIST_LIMIT,
     PARCEL_LOCATION_EVENT,
     READY_EVENT,
     RECONNECT_REFRESH_DELAY_SECONDS,
     RESYNC_EVENT,
     RETURN_EVENT_SUFFIXES,
-    RETURN_LIST_LIMIT,
     SERVER_EVENT_SUFFIXES,
     SETTINGS_UPDATED_EVENT,
     SIGNAL_LIVE_POSITION,
     STATUS_EVENTS,
     STATUS_REFRESH_COOLDOWN_SECONDS,
+    SYNC_PAGE_LIMIT,
 )
 from .device import connection_identifier, find_device, hub_identifier
-from .jobs import actions_by_provider, handle_job_event, newest_jobs
+from .jobs import handle_job_event
+from .load import async_load_lists, async_load_rest
 from .merge import (
     GONE_EVENTS,
     CourierPosition,
     OpenParcelsData,
     connection_of,
+    drop_expired_returns,
     drop_hidden,
     hidden,
-    loaded_backup,
     merge_backup,
+    merge_changes,
     merge_connection_removed,
     merge_connection_snapshot,
     merge_connection_state,
@@ -96,7 +96,6 @@ from .parcels import (
 )
 from .registry import sync_registry
 from .returns import return_summary
-from .texts import async_texts
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -175,6 +174,8 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
         self._repeat = False
         self._imported = False
         self._fired: dict[tuple[str, str], str] = {}
+        # Where the server's change list stood at the last load; None loads everything.
+        self._cursor: str | None = None
         # One reload at a time; while one runs, the messages it may predate.
         self._reload_lock = asyncio.Lock()
         self._reload_log: list[tuple[str, dict[str, Any]]] | None = None
@@ -432,72 +433,88 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
         async with self._reload_lock:
             self._reload_log = []
             try:
-                return await self._async_load()
+                return await self._async_follow() or await self._async_load()
+            except OpenParcelsAuthError as err:
+                raise ConfigEntryAuthFailed(
+                    translation_domain=DOMAIN, translation_key="auth_failed"
+                ) from err
+            except OpenParcelsError as err:
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="update_failed",
+                    translation_placeholders={"error": str(err)},
+                ) from err
             finally:
                 self._reload_log = None
 
-    async def _async_load(self) -> OpenParcelsData:
+    async def _async_follow(self) -> OpenParcelsData | None:
+        """What changed since the last load, over the delta sync (AU-6-9).
+
+        None when everything has to be read: before the first load, after a server setting
+        changed (`_cursor` is dropped), when the server cannot continue the cursor, and
+        with the history option on, since changed parcels come without their history.
+        """
+        cursor = self._cursor
+        if cursor is None or self.loaded_data is None or self.include_history:
+            return None
         try:
-            # Two groups: asyncio.gather is typed for at most six awaitables.
-            (
-                (connections, carriers, parcels, returns, orders),
-                (status, backups, jobs, inbox_form, texts),
-            ) = await asyncio.gather(
-                asyncio.gather(
-                    self.client.async_get_connections(),
-                    self.client.async_get_carriers(),
-                    self.client.async_get_parcels(
-                        include_history=self.include_history, limit=PARCEL_LIST_LIMIT
-                    ),
-                    self.client.async_get_returns(limit=RETURN_LIST_LIMIT),
-                    self.client.async_get_orders(limit=ORDER_LIST_LIMIT),
-                ),
-                asyncio.gather(
-                    self.client.async_get_status(),
-                    self._async_get_backups(),
-                    self.client.async_get_jobs(),
-                    self.client.async_get_inbox_form(),
-                    async_texts(self.hass),
-                ),
+            (pages, following), rest = await asyncio.gather(
+                self.client.async_get_changes(cursor, limit=SYNC_PAGE_LIMIT),
+                self._async_load_rest(),
             )
-        except OpenParcelsAuthError as err:
-            raise ConfigEntryAuthFailed(
-                translation_domain=DOMAIN, translation_key="auth_failed"
-            ) from err
-        except OpenParcelsError as err:
-            raise UpdateFailed(
-                translation_domain=DOMAIN,
-                translation_key="update_failed",
-                translation_placeholders={"error": str(err)},
-            ) from err
+        except OpenParcelsSyncExpiredError:
+            _LOGGER.info("The server cannot continue the last sync; reading everything")
+            return None
+        await self.async_refresh_calendar()
+        if self._cursor != cursor:
+            # A setting changed meanwhile: names may differ on every parcel.
+            return None
+        # Nothing awaits from here on: no message slips in before this snapshot.
+        current = self.data
+        data = OpenParcelsData(
+            connections=dict(current.connections),
+            parcels=dict(current.parcels),
+            returns=dict(current.returns),
+            orders=dict(current.orders),
+            **rest,
+        )
+        positions = dict(self.positions)
+        for page in pages:
+            merge_changes(data, positions, page)
+        drop_expired_returns(data, dt_util.now().date().isoformat())
+        self._cursor = following
+        return self._finish_load(data, positions)
+
+    async def _async_load(self) -> OpenParcelsData:
+        # The cursor first: a change made while the lists load is then reported again.
+        self._cursor = await self.client.async_get_sync_cursor()
+        try:
+            return await self._async_load_lists()
+        except BaseException:
+            # Nothing was stored, so there is nothing to follow from this cursor.
+            self._cursor = None
+            raise
+
+    async def _async_load_lists(self) -> OpenParcelsData:
+        lists, rest = await asyncio.gather(
+            async_load_lists(self.client, include_history=self.include_history),
+            self._async_load_rest(),
+        )
         await self.async_refresh_calendar()
 
         # Nothing awaits from here on: no message slips in before this snapshot.
-        data = OpenParcelsData(
-            connections={str(s["id"]): s for s in connections if s.get("id")},
-            carriers={
-                str(c["id"]): str(c.get("name") or c["id"])
-                for c in carriers
-                if c.get("id")
-            },
-            parcels={str(p["id"]): p for p in parcels if p.get("id")},
-            returns={str(r["id"]): r for r in returns if r.get("id")},
-            orders={
-                str(o["id"]): {k: v for k, v in o.items() if k != "parcels"}
-                for o in orders
-                if o.get("id")
-            },
-            status=status,
-            last_backup=loaded_backup(backups, status),
-            actions=actions_by_provider(carriers, inbox_form),
-            jobs=newest_jobs(jobs),
-            texts=texts,
-        )
-        self.positions = {
+        data = OpenParcelsData(**lists, **rest)
+        positions = {
             pid: pos
             for pid, raw in data.parcels.items()
             if (pos := position_from_live(raw.get("live"))) is not None
         }
+        return self._finish_load(data, positions)
+
+    def _finish_load(
+        self, data: OpenParcelsData, positions: dict[str, CourierPosition]
+    ) -> OpenParcelsData:
+        self.positions = positions
         # Messages that arrived meanwhile may be newer: apply them again (by `updated_at`).
         for event_type, payload in self._reload_log or []:
             reapply(
@@ -510,15 +527,9 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
         self.last_success_time = datetime.now(UTC)
         return data
 
-    async def _async_get_backups(self) -> dict[str, Any] | None:
-        """GET /data/backups when the token may (admin scope); None when it may not."""
-        try:
-            backups = await self.client.async_get_backups()
-        except OpenParcelsScopeError:
-            self.can_back_up = False
-            return None
-        self.can_back_up = True
-        return backups
+    async def _async_load_rest(self) -> dict[str, Any]:
+        rest, self.can_back_up = await async_load_rest(self.hass, self.client)
+        return rest
 
     async def async_refresh_status(self) -> None:
         """Re-read GET /status for the health sensor after a change that may move it."""
@@ -636,6 +647,8 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
                 payload.get("reason", "unknown"),
             )
             self._reconnect_debouncer.async_cancel()
+            # The database may be another one now (a restored backup): no cursor holds.
+            self._cursor = None
             # Not debounced: the reload must not wait behind a cooldown.
             self.async_start_refresh(debounced=False)
             return
@@ -645,6 +658,7 @@ class OpenParcelsCoordinator(DataUpdateCoordinator[OpenParcelsData]):
             # How parcels are named (or the home location) changed on the server:
             # every parcel's display name may differ, so read everything again. Debounced:
             # the first change reloads at once, a burst of them adds one more reload.
+            self._cursor = None
             self.async_start_refresh(debounced=True)
             return
         if self._reload_log is not None:

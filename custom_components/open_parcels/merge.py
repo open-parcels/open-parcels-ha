@@ -15,6 +15,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    AWAITING_RETURN_STATUSES,
     BACKUP_FINISHED_EVENT,
     CLOSED_RETURN_STATUSES,
     CONNECTION_REMOVED_EVENT,
@@ -392,6 +393,68 @@ def reapply(
         merge_parcel(
             data, positions, event_type, parcel, include_history=include_history
         )
+
+
+def merge_changes(
+    data: OpenParcelsData,
+    positions: dict[str, CourierPosition],
+    page: Mapping[str, Any],
+) -> None:
+    """Apply one page of the delta sync (GET /sync), keeping what the lists would show.
+
+    The lists hold parcels that are not archived, orders that are open and returns that
+    are open; an entity that no longer is one of those goes, like a deleted one.
+    """
+    stores: dict[str, dict[str, dict[str, Any]]] = {
+        "connection": data.connections,
+        "parcel": data.parcels,
+        "order": data.orders,
+        "return": data.returns,
+    }
+    for connection in page.get("connections") or []:
+        data.connections[str(connection["id"])] = connection
+    for parcel in page.get("parcels") or []:
+        parcel_id = str(parcel["id"])
+        if parcel.get("archived_at") is not None:
+            data.parcels.pop(parcel_id, None)
+            positions.pop(parcel_id, None)
+            continue
+        if older(parcel, data.parcels.get(parcel_id)):
+            continue
+        data.parcels[parcel_id] = {"history": [], **parcel}
+        if (position := position_from_live(parcel.get("live"))) is not None:
+            positions[parcel_id] = position
+        else:
+            positions.pop(parcel_id, None)
+    for order in page.get("orders") or []:
+        if order.get("status") == "delivered":
+            data.orders.pop(str(order["id"]), None)
+        else:
+            merge_order(data, order)
+    for ret in page.get("returns") or []:
+        merge_return(data, ret)
+    for gone in page.get("deleted") or []:
+        store = stores.get(str(gone.get("type")))
+        if store is not None:
+            store.pop(str(gone.get("id")), None)
+        if gone.get("type") == "parcel":
+            positions.pop(str(gone.get("id")), None)
+
+
+def drop_expired_returns(data: OpenParcelsData, today: str) -> None:
+    """Drop returns whose last day to hand them in has passed.
+
+    The server shows them as `expired` from then on, which is the day's doing and no
+    change its delta sync reports.
+    """
+    for return_id, ret in list(data.returns.items()):
+        return_by = ret.get("return_by")
+        if (
+            ret.get("status") in AWAITING_RETURN_STATUSES
+            and isinstance(return_by, str)
+            and return_by < today
+        ):
+            data.returns.pop(return_id)
 
 
 def loaded_backup(

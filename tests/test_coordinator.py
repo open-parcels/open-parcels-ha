@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
 from unittest.mock import MagicMock, patch
@@ -568,6 +569,9 @@ async def test_truncated_message_reloads(
     await hass.async_block_till_done()
     freezer.tick(timedelta(seconds=11))
     async_fire_time_changed(hass)
+    # The debounced reload is a background task, like the stream, which never ends.
+    for _ in range(20):
+        await asyncio.sleep(0)
     await hass.async_block_till_done()
     assert coordinator.last_event_id == "80"
     assert client.async_get_connections.await_count == before + 1

@@ -48,6 +48,10 @@ class OpenParcelsScopeError(OpenParcelsApiError):
     """The token lacks a scope (403)."""
 
 
+class OpenParcelsSyncExpiredError(OpenParcelsApiError):
+    """The sync cursor can no longer be continued (410): load everything again."""
+
+
 class OpenParcelsNotFoundError(OpenParcelsApiError):
     """The resource does not exist (404)."""
 
@@ -278,6 +282,28 @@ class OpenParcelsClient:
         """GET /orders: the open orders, with their totals and status."""
         return await self._get_pages("/orders", {"view": "open"}, limit)
 
+    async def async_get_sync_cursor(self) -> str:
+        """GET /sync/cursor: where the server's change list stands now."""
+        return str((await self._request("GET", "/sync/cursor"))["cursor"])
+
+    async def async_get_changes(
+        self, cursor: str, *, limit: int
+    ) -> tuple[list[dict[str, Any]], str]:
+        """GET /sync: every page of what changed after the cursor, and the next cursor."""
+        pages: list[dict[str, Any]] = []
+        while True:
+            page = dict(
+                await self._request(
+                    "GET", "/sync", params={"since": cursor, "limit": str(limit)}
+                )
+            )
+            pages.append(page)
+            following = str(page["cursor"])
+            # A cursor that does not move on would loop forever.
+            if not page.get("more") or following == cursor:
+                return pages, following
+            cursor = following
+
     async def async_get_status(self) -> dict[str, Any]:
         """GET /status: the state of every part of the server (read scope)."""
         return dict(await self._request("GET", "/status"))
@@ -447,4 +473,6 @@ async def _raise_for_status(response: aiohttp.ClientResponse) -> None:
         raise OpenParcelsScopeError(status, code, message)
     if status == 404:
         raise OpenParcelsNotFoundError(status, code, message)
+    if status == 410:
+        raise OpenParcelsSyncExpiredError(status, code, message)
     raise OpenParcelsApiError(status, code, message)

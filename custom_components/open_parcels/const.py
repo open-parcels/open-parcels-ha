@@ -83,6 +83,9 @@ HISTORY_MAX_EVENTS = 20
 # Page size for the parcel list (the server's maximum); further pages follow X-Next-Offset.
 PARCEL_LIST_LIMIT = 1000
 
+# Changed entities per page of the delta sync (the server's maximum).
+SYNC_PAGE_LIMIT = 1000
+
 # Calendar cache window used for the entity's "next event" state.
 CALENDAR_PAST_DAYS = 1
 CALENDAR_FUTURE_DAYS = 60
@@ -161,6 +164,8 @@ RETURN_EVENT_SUFFIXES: dict[str, str] = {
     "return.updated": "return_updated",
 }
 # Return statuses after which a return is no longer open (the server's `closed` view).
+# Returns still to be handed in: these expire once their return-by day has passed.
+AWAITING_RETURN_STATUSES = frozenset({"requested", "label_created"})
 CLOSED_RETURN_STATUSES = frozenset({"refunded", "rejected", "cancelled", "expired"})
 # After a reconnect that replayed (no `resync`), one REST reload this long after, in
 # case the server pruned short-lived events from the gap without saying so.

@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.open_parcels.api import SseMessage
+from custom_components.open_parcels.api import OpenParcelsSyncExpiredError, SseMessage
 from custom_components.open_parcels.const import CONF_API_TOKEN, DOMAIN
 
 from . import payloads
@@ -80,6 +80,11 @@ def client(stream: FakeStream) -> Generator[MagicMock]:
     mock.async_get_parcels = AsyncMock(side_effect=lambda **_: payloads.parcels())
     mock.async_get_returns = AsyncMock(side_effect=lambda **_: payloads.returns())
     mock.async_get_orders = AsyncMock(side_effect=lambda **_: payloads.orders())
+    # Resyncs read everything unless a test serves changes (test_delta_sync.py).
+    mock.async_get_sync_cursor = AsyncMock(return_value="100")
+    mock.async_get_changes = AsyncMock(
+        side_effect=OpenParcelsSyncExpiredError(410, "sync_expired", "Start over.")
+    )
     mock.async_get_status = AsyncMock(side_effect=lambda: payloads.status())
     mock.async_get_backups = AsyncMock(side_effect=lambda: payloads.backups())
     mock.async_back_up = AsyncMock(side_effect=lambda: payloads.backups()["last"])

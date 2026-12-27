@@ -21,7 +21,7 @@ server. One integration covers every carrier, shop and inbox the server follows:
   a Home Assistant device;
 - each **parcel** becomes an entity on its connection's device.
 
-Changes arrive live over the server's event stream. A slow full resync runs every 30 minutes to
+Changes arrive live over the server's event stream. A slow resync of what changed runs every 30 minutes to
 catch anything the stream missed, however busy the stream is. The integration never polls in a
 tight loop.
 

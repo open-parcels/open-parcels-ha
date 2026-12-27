@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0 (unreleased)
+
+### Changed
+
+- The periodic resync, and the reload after an order, import or connection event, asks the server
+  only for what changed since the last one instead of reading every parcel, order and return again
+  (AU-6-9). Everything is still read at the start, after a server setting changed, when the server
+  cannot continue the last sync, and with **Include history** on. Needs an Open Parcels server
+  with `GET /api/v1/sync/cursor`: update the server first.
+
 ## 0.15.3 (2026-12-22)
 
 ### Changed
